@@ -43,7 +43,68 @@
             </div>
         </div>
 
-        @isset($servicePages)
+        @isset($matchedServiceCategory)
+            <div class="space-y-4">
+                <div>
+                    <h2 class="text-xl font-serif font-bold text-navy-900">Sub-Categories &amp; Specialized Services under {{ $matchedServiceCategory->name }}</h2>
+                    <p class="text-xs sm:text-sm text-zinc-600 mt-0.5">Click any sub-category or service to contact via WhatsApp or open the enquiry form.</p>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    @foreach($matchedServiceCategory->subCategories as $sub)
+                        <div class="card-legal !p-5 border-t-2 border-t-gold-500/80 hover:border-gold-500 transition space-y-3">
+                            <button type="button"
+                                    data-parent="{{ $matchedServiceCategory->name }}"
+                                    data-sub="{{ $sub->name }}"
+                                    data-service="{{ $sub->name }}"
+                                    data-summary="{{ $sub->description }}"
+                                    onclick="openServiceConsultModal(this.dataset)"
+                                    class="text-left w-full group">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h3 class="font-bold text-navy-900 group-hover:text-gold-600 transition">{{ $sub->name }}</h3>
+                                    <span class="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{{ $sub->services->count() }} Services</span>
+                                </div>
+                                @if($sub->description)
+                                    <p class="text-xs sm:text-sm text-zinc-600 mt-1">{{ $sub->description }}</p>
+                                @endif
+                            </button>
+                            @if($sub->services->isNotEmpty())
+                                <div class="pt-2 border-t border-stone-100 space-y-1.5">
+                                    @foreach($sub->services as $svc)
+                                        <button type="button"
+                                                data-parent="{{ $matchedServiceCategory->name }}"
+                                                data-sub="{{ $sub->name }}"
+                                                data-service="{{ $svc->title }}"
+                                                data-summary="{{ $svc->short_description ?: $sub->description }}"
+                                                onclick="openServiceConsultModal(this.dataset)"
+                                                class="w-full text-left flex items-center justify-between gap-2 rounded-lg border border-stone-200/80 bg-stone-50/70 px-3 py-1.5 text-xs sm:text-sm font-medium text-navy-900 hover:bg-amber-50/60 hover:border-gold-500 transition">
+                                            <span>{{ $svc->title }}</span>
+                                            <span class="text-gold-600 text-xs font-semibold shrink-0">Consult →</span>
+                                        </button>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endisset
+
+        @isset($serviceCategories)
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach($serviceCategories as $cat)
+                    <a href="{{ route('services.category.show', $cat->slug) }}" class="card-legal border-t-2 border-t-gold-500/80 hover:-translate-y-0.5 hover:border-gold-500 hover:shadow-md transition-all flex flex-col justify-between group">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-navy-900 text-gold-400 flex items-center justify-center mb-3 group-hover:bg-gold-500 group-hover:text-navy-950 transition">
+                                <x-service-icon :slug="$cat->icon_key ?: $cat->slug" />
+                            </div>
+                            <h3 class="font-bold text-navy-900 group-hover:text-gold-600 transition">{{ $cat->name }}</h3>
+                            <p class="text-sm text-zinc-600 mt-1">{{ Str::limit($cat->short_description, 95) }}</p>
+                        </div>
+                        <span class="mt-3 text-xs font-semibold text-gold-600">{{ $cat->sub_categories_count }} Sub Categories • {{ $cat->services_count }} Services →</span>
+                    </a>
+                @endforeach
+            </div>
+        @elseif(isset($servicePages))
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 @foreach($servicePages as $sp)
                     <a href="{{ route('website.page', $sp->slug) }}" class="card-legal border-t-2 border-t-gold-500/80 hover:-translate-y-0.5 hover:border-gold-500 hover:shadow-md transition-all flex flex-col justify-between group">
@@ -184,4 +245,8 @@
     </div>
 </section>
 @endif
+
+@isset($matchedServiceCategory)
+    @include('public.partials.service-consultation-modal')
+@endisset
 @endsection

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\BlogCatalogController;
 use App\Http\Controllers\Admin\CaseManagementController;
 use App\Http\Controllers\Admin\EnquiryCrmController;
 use App\Http\Controllers\Admin\LawyerManagementController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\SeminarCampaignController;
 use App\Http\Controllers\Admin\SeoSecurityController;
+use App\Http\Controllers\Admin\ServiceCatalogController;
 use App\Http\Controllers\Admin\SliderController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\AdvocateRegistrationController;
@@ -48,6 +50,9 @@ Route::post('/seminars/feedback/{registration}', [SeminarController::class, 'sub
 
 // Blog Single Post
 Route::get('/blog-legal-updates/{slug}', [PublicSiteController::class, 'blogShow'])->name('blog.show');
+
+// Service Parent Category Detail Page (3-level taxonomy)
+Route::get('/services/{slug}', [PublicSiteController::class, 'serviceCategory'])->name('services.category.show');
 
 // Authentication & 2FA Routes
 Route::get('/client-login', [AuthController::class, 'showClientLogin'])->name('client.login');
@@ -151,6 +156,36 @@ Route::middleware(['auth', 'role:super_admin,administrator,founder_management,se
         Route::get('/seo-cms/posts/{blog}/edit', [SeoSecurityController::class, 'editBlog'])->name('seo-cms.blogs.edit');
         Route::patch('/seo-cms/blogs/{blog}', [SeoSecurityController::class, 'updateBlog'])->name('seo-cms.blogs.update');
         Route::delete('/seo-cms/blogs/{blog}', [SeoSecurityController::class, 'destroyBlog'])->name('seo-cms.blogs.destroy');
+
+        // WordPress-Style Blog & News Manager (All Posts + Add/Edit + Categories)
+        Route::get('/blogs', [BlogCatalogController::class, 'index'])->name('blogs.index');
+        Route::get('/blogs/create', [BlogCatalogController::class, 'create'])->name('blogs.create');
+        Route::post('/blogs', [BlogCatalogController::class, 'store'])->name('blogs.store');
+        Route::get('/blogs/{blog}/edit', [BlogCatalogController::class, 'edit'])->name('blogs.edit');
+        Route::patch('/blogs/{blog}', [BlogCatalogController::class, 'update'])->name('blogs.update');
+        Route::delete('/blogs/{blog}', [BlogCatalogController::class, 'destroy'])->name('blogs.destroy');
+        Route::get('/blogs-categories', [BlogCatalogController::class, 'categories'])->name('blogs.categories');
+        Route::post('/blogs-categories', [BlogCatalogController::class, 'storeCategory'])->name('blogs.categories.store');
+        Route::patch('/blogs-categories/{category}', [BlogCatalogController::class, 'updateCategory'])->name('blogs.categories.update');
+        Route::delete('/blogs-categories/{category}', [BlogCatalogController::class, 'destroyCategory'])->name('blogs.categories.destroy');
+
+        // WordPress-Style Services Catalog (Parent Categories -> Sub Categories -> Services)
+        Route::get('/services', [ServiceCatalogController::class, 'index'])->name('services.index');
+        Route::get('/services/create', [ServiceCatalogController::class, 'createService'])->name('services.create');
+        Route::post('/services', [ServiceCatalogController::class, 'storeService'])->name('services.store');
+        Route::get('/services/{service}/edit', [ServiceCatalogController::class, 'editService'])->name('services.edit');
+        Route::patch('/services/{service}', [ServiceCatalogController::class, 'updateService'])->name('services.update');
+        Route::delete('/services/{service}', [ServiceCatalogController::class, 'destroyService'])->name('services.destroy');
+
+        Route::get('/services-categories', [ServiceCatalogController::class, 'categories'])->name('services.categories');
+        Route::post('/services-categories', [ServiceCatalogController::class, 'storeCategory'])->name('services.categories.store');
+        Route::patch('/services-categories/{category}', [ServiceCatalogController::class, 'updateCategory'])->name('services.categories.update');
+        Route::delete('/services-categories/{category}', [ServiceCatalogController::class, 'destroyCategory'])->name('services.categories.destroy');
+
+        Route::get('/services-sub-categories', [ServiceCatalogController::class, 'subCategories'])->name('services.sub-categories');
+        Route::post('/services-sub-categories', [ServiceCatalogController::class, 'storeSubCategory'])->name('services.sub-categories.store');
+        Route::patch('/services-sub-categories/{subCategory}', [ServiceCatalogController::class, 'updateSubCategory'])->name('services.sub-categories.update');
+        Route::delete('/services-sub-categories/{subCategory}', [ServiceCatalogController::class, 'destroySubCategory'])->name('services.sub-categories.destroy');
         Route::get('/sliders', [SliderController::class, 'index'])->name('sliders.index');
         Route::post('/sliders', [SliderController::class, 'store'])->name('sliders.store');
         Route::patch('/sliders/{slider}', [SliderController::class, 'update'])->name('sliders.update');

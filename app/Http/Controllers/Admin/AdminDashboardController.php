@@ -21,7 +21,10 @@ class AdminDashboardController extends Controller
         $stats = [
             'total_enquiries' => Enquiry::count(),
             'unopened_enquiries' => Enquiry::unopenedCount(),
-            'total_clients' => Client::count(),
+            'total_clients' => Client::where(function ($q) {
+                $q->whereHas('enquiries', fn ($e) => $e->where('status', 'converted')->orWhereNotNull('converted_at'))
+                    ->orWhereHas('cases');
+            })->count(),
             'total_active_cases' => LegalCase::whereIn('current_status', ['open', 'active', 'hearing_scheduled'])->count(),
             'pending_cases' => LegalCase::where('current_status', 'pending')->count(),
             'completed_cases' => LegalCase::whereIn('current_status', ['completed', 'closed'])->count(),

@@ -22,15 +22,33 @@ class OperationsController extends Controller
     {
         abort_unless($request->user()->hasPermission('clients.manage'), 403);
 
+        $scope = $request->input('scope', 'converted');
+
         $clients = Client::withCount('cases')
-            ->when($request->filled('q'), fn ($q) => $q->where('full_name', 'like', '%' . $request->input('q') . '%')
-                ->orWhere('email', 'like', '%' . $request->input('q') . '%')
-                ->orWhere('client_code', 'like', '%' . $request->input('q') . '%'))
+            ->with(['enquiries' => fn ($q) => $q->latest('id')])
+            ->when($scope !== 'all', function ($q) {
+                $q->where(function ($sub) {
+                    $sub->whereHas('enquiries', fn ($e) => $e->where('status', 'converted')->orWhereNotNull('converted_at'))
+                        ->orWhereHas('cases');
+                });
+            })
+            ->when($request->filled('q'), fn ($q) => $q->where(function ($sub) use ($request) {
+                $s = '%' . $request->input('q') . '%';
+                $sub->where('full_name', 'like', $s)
+                    ->orWhere('email', 'like', $s)
+                    ->orWhere('client_code', 'like', $s);
+            }))
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.clients', compact('clients'));
+        $convertedCount = Client::where(function ($q) {
+            $q->whereHas('enquiries', fn ($e) => $e->where('status', 'converted')->orWhereNotNull('converted_at'))
+                ->orWhereHas('cases');
+        })->count();
+        $totalClientsCount = Client::count();
+
+        return view('admin.clients', compact('clients', 'scope', 'convertedCount', 'totalClientsCount'));
     }
 
     public function storeClient(Request $request): RedirectResponse

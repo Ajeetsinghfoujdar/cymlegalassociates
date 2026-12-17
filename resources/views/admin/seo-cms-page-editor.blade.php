@@ -35,6 +35,13 @@
                 <textarea name="subtitle" rows="2" class="input-legal">{{ old('subtitle', $page->subtitle) }}</textarea>
             </div>
 
+            @if($page->slug === 'home')
+                <div>
+                    <label class="text-xs font-semibold uppercase tracking-wider text-zinc-500">About Section Heading (Homepage)</label>
+                    <input type="text" name="home_about_heading" value="{{ old('home_about_heading', \App\Models\SiteSetting::homeAboutHeading()) }}" class="input-legal font-serif font-bold">
+                </div>
+            @endif
+
             <div>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                     <label for="page-body" class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Full Page Body Content</label>
@@ -98,6 +105,110 @@
                             </div>
                         </div>
                     @endforeach
+                </div>
+            </div>
+        @endif
+
+        @if($page->slug === 'home' && ! empty($homeInternational))
+            <div class="card-legal space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-serif font-bold text-navy-900">International Support (Homepage Section)</h2>
+                        <p class="text-xs text-zinc-500 mt-0.5">Edit the International Support heading, subtitle, and jurisdiction cards.</p>
+                    </div>
+                    <button type="button" onclick="addIntlCountryRow()" class="btn-navy !py-1.5 !px-3 !text-xs">+ Add Country</button>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Section Heading</label>
+                        <input type="text" name="intl_heading" value="{{ old('intl_heading', $homeInternational['heading'] ?? '') }}" class="input-legal font-semibold">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Section Subtitle</label>
+                        <input type="text" name="intl_subheading" value="{{ old('intl_subheading', $homeInternational['subheading'] ?? '') }}" class="input-legal">
+                    </div>
+                </div>
+                <div id="intl-country-rows" class="space-y-3">
+                    @foreach($homeInternational['countries'] ?? [] as $idx => $country)
+                        <div class="intl-country-row rounded-lg border border-stone-200 p-3 bg-stone-50/60 grid sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-4">
+                                <label class="text-[11px] font-semibold text-zinc-600">Country / Region Name *</label>
+                                <input type="text" name="intl_names[]" value="{{ $country['name'] ?? '' }}" required placeholder="e.g. India" class="input-legal !mt-1">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="text-[11px] font-semibold text-zinc-600">Flag Code</label>
+                                <select name="intl_codes[]" class="input-legal !mt-1">
+                                    @foreach(['in' => 'India (IN)', 'pt' => 'Portugal (PT)', 'eu' => 'Europe (EU)', 'gb' => 'UK (GB)', 'us' => 'USA (US)', 'ca' => 'Canada (CA)', 'au' => 'Australia (AU)', 'ae' => 'UAE (AE)', 'sg' => 'Singapore (SG)', 'de' => 'Germany (DE)'] as $cKey => $cLabel)
+                                        <option value="{{ $cKey }}" {{ ($country['code'] ?? '') === $cKey ? 'selected' : '' }}>{{ $cLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="text-[11px] font-semibold text-zinc-600">Target Page Slug / URL</label>
+                                <input type="text" name="intl_slugs[]" value="{{ $country['slug'] ?? '' }}" placeholder="e.g. uk-immigration-assistance" class="input-legal !mt-1">
+                            </div>
+                            <div class="sm:col-span-1 text-right">
+                                <button type="button" onclick="this.closest('.intl-country-row').remove()" class="rounded border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">✕</button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        @if($page->slug === 'home' && ! empty($homeContact))
+            <div class="card-legal space-y-4">
+                <div>
+                    <h2 class="text-lg font-serif font-bold text-navy-900">Contact &amp; Online Enquiry (Homepage Section)</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Edit the homepage Contact &amp; Online Enquiry banner, buttons, and firm contact details.</p>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="text-xs font-semibold text-zinc-600">Section Heading</label>
+                        <input type="text" name="contact_heading" value="{{ old('contact_heading', $homeContact['heading'] ?? '') }}" class="input-legal font-semibold">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="text-xs font-semibold text-zinc-600">Section Description</label>
+                        <textarea name="contact_description" rows="2" class="input-legal">{{ old('contact_description', $homeContact['description'] ?? '') }}</textarea>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Primary Button Text</label>
+                        <input type="text" name="contact_primary_text" value="{{ old('contact_primary_text', $homeContact['primary_btn_text'] ?? '') }}" class="input-legal">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Primary Button URL</label>
+                        <input type="text" name="contact_primary_url" value="{{ old('contact_primary_url', $homeContact['primary_btn_url'] ?? '') }}" class="input-legal">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Secondary Button Text</label>
+                        <input type="text" name="contact_secondary_text" value="{{ old('contact_secondary_text', $homeContact['secondary_btn_text'] ?? '') }}" class="input-legal">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Secondary Button URL</label>
+                        <input type="text" name="contact_secondary_url" value="{{ old('contact_secondary_url', $homeContact['secondary_btn_url'] ?? '') }}" class="input-legal">
+                    </div>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-3 pt-2 border-t border-stone-100">
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Firm Phone</label>
+                        <input type="text" name="contact_firm_phone" value="{{ old('contact_firm_phone', \App\Models\SiteSetting::firmPhone()) }}" class="input-legal">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Firm Email</label>
+                        <input type="email" name="contact_firm_email" value="{{ old('contact_firm_email', \App\Models\SiteSetting::firmEmail()) }}" class="input-legal">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-600">Firm WhatsApp</label>
+                        <input type="text" name="contact_firm_whatsapp" value="{{ old('contact_firm_whatsapp', \App\Models\SiteSetting::firmWhatsapp()) }}" class="input-legal">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="text-xs font-semibold text-zinc-600">Office Address 1</label>
+                        <input type="text" name="contact_firm_address" value="{{ old('contact_firm_address', \App\Models\SiteSetting::firmAddress()) }}" class="input-legal">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="text-xs font-semibold text-zinc-600">Office Address 2 (Optional)</label>
+                        <input type="text" name="contact_firm_address_2" value="{{ old('contact_firm_address_2', \App\Models\SiteSetting::firmAddress2()) }}" class="input-legal">
+                    </div>
                 </div>
             </div>
         @endif
@@ -224,6 +335,41 @@ function addFaqRow() {
     div.className = 'rounded-lg border border-stone-200 p-3 space-y-2 bg-stone-50/60';
     div.innerHTML = `<input type="text" name="faq_questions[]" placeholder="Question" class="input-legal font-semibold">
         <textarea name="faq_answers[]" rows="2" placeholder="Answer" class="input-legal"></textarea>`;
+    wrap.appendChild(div);
+}
+
+function addIntlCountryRow() {
+    const wrap = document.getElementById('intl-country-rows');
+    if (!wrap) return;
+    const div = document.createElement('div');
+    div.className = 'intl-country-row rounded-lg border border-stone-200 p-3 bg-stone-50/60 grid sm:grid-cols-12 gap-2.5 items-end';
+    div.innerHTML = `
+        <div class="sm:col-span-4">
+            <label class="text-[11px] font-semibold text-zinc-600">Country / Region Name *</label>
+            <input type="text" name="intl_names[]" required placeholder="e.g. UAE" class="input-legal !mt-1">
+        </div>
+        <div class="sm:col-span-3">
+            <label class="text-[11px] font-semibold text-zinc-600">Flag Code</label>
+            <select name="intl_codes[]" class="input-legal !mt-1">
+                <option value="in">India (IN)</option>
+                <option value="pt">Portugal (PT)</option>
+                <option value="eu">Europe (EU)</option>
+                <option value="gb">UK (GB)</option>
+                <option value="us">USA (US)</option>
+                <option value="ca">Canada (CA)</option>
+                <option value="au">Australia (AU)</option>
+                <option value="ae">UAE (AE)</option>
+                <option value="sg">Singapore (SG)</option>
+                <option value="de">Germany (DE)</option>
+            </select>
+        </div>
+        <div class="sm:col-span-4">
+            <label class="text-[11px] font-semibold text-zinc-600">Target Page Slug / URL</label>
+            <input type="text" name="intl_slugs[]" placeholder="e.g. immigration-services" class="input-legal !mt-1">
+        </div>
+        <div class="sm:col-span-1 text-right">
+            <button type="button" onclick="this.closest('.intl-country-row').remove()" class="rounded border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">✕</button>
+        </div>`;
     wrap.appendChild(div);
 }
 </script>

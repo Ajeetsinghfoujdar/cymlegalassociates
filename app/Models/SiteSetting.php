@@ -164,6 +164,13 @@ class SiteSetting extends Model
         return $saved !== '' ? $saved : ($defaults[$column] ?? "Section {$column}");
     }
 
+    public static function homeAboutHeading(): string
+    {
+        $val = trim((string) static::getValue('home_about_heading', ''));
+
+        return $val !== '' ? $val : 'About CYM Legal Associates';
+    }
+
     /**
      * @return array<int, array{value: string, label: string}>
      */
@@ -336,5 +343,75 @@ class SiteSetting extends Model
         $aliases = static::pageSlugAliases();
         $aliases[$newSlug] = $targetSlug;
         static::setValue('page_slug_aliases_json', json_encode($aliases));
+    }
+
+    /**
+     * @return array{heading: string, subheading: string, countries: array<int, array{name: string, slug: string, code: string}>}
+     */
+    public static function homeInternationalSupport(): array
+    {
+        $defaults = [
+            'heading' => 'International Support',
+            'subheading' => 'Cross-border legal documentation, NRI coordination, and compliant immigration assistance across key global jurisdictions.',
+            'countries' => [
+                ['name' => 'India', 'slug' => 'legal-services', 'code' => 'in'],
+                ['name' => 'Portugal', 'slug' => 'portugal-european-immigration', 'code' => 'pt'],
+                ['name' => 'Europe', 'slug' => 'portugal-european-immigration', 'code' => 'eu'],
+                ['name' => 'UK', 'slug' => 'uk-immigration-assistance', 'code' => 'gb'],
+                ['name' => 'USA', 'slug' => 'usa-immigration-assistance', 'code' => 'us'],
+                ['name' => 'Canada', 'slug' => 'canada-immigration-assistance', 'code' => 'ca'],
+                ['name' => 'Australia', 'slug' => 'australia-immigration-assistance', 'code' => 'au'],
+            ],
+        ];
+
+        $raw = static::getValue('home_international_json');
+        if (! $raw) {
+            return $defaults;
+        }
+
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded)) {
+            return $defaults;
+        }
+
+        return [
+            'heading' => trim((string) ($decoded['heading'] ?? '')) ?: $defaults['heading'],
+            'subheading' => trim((string) ($decoded['subheading'] ?? '')) ?: $defaults['subheading'],
+            'countries' => ! empty($decoded['countries']) && is_array($decoded['countries']) ? $decoded['countries'] : $defaults['countries'],
+        ];
+    }
+
+    /**
+     * @return array{heading: string, description: string, primary_btn_text: string, primary_btn_url: string, secondary_btn_text: string, secondary_btn_url: string}
+     */
+    public static function homeContactSection(): array
+    {
+        $defaults = [
+            'heading' => 'Contact & Online Enquiry',
+            'description' => 'Submit your legal or immigration enquiry online to receive an instant Enquiry ID, email & WhatsApp confirmation, and priority coordinator assignment.',
+            'primary_btn_text' => 'Submit Online Enquiry',
+            'primary_btn_url' => '/online-legal-consultation',
+            'secondary_btn_text' => 'Advocate Registration',
+            'secondary_btn_url' => '/register-as-an-advocate',
+        ];
+
+        $raw = static::getValue('home_contact_json');
+        if (! $raw) {
+            return $defaults;
+        }
+
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded)) {
+            return $defaults;
+        }
+
+        return [
+            'heading' => trim((string) ($decoded['heading'] ?? '')) ?: $defaults['heading'],
+            'description' => trim((string) ($decoded['description'] ?? '')) ?: $defaults['description'],
+            'primary_btn_text' => trim((string) ($decoded['primary_btn_text'] ?? '')) ?: $defaults['primary_btn_text'],
+            'primary_btn_url' => trim((string) ($decoded['primary_btn_url'] ?? '')) ?: $defaults['primary_btn_url'],
+            'secondary_btn_text' => trim((string) ($decoded['secondary_btn_text'] ?? '')) ?: $defaults['secondary_btn_text'],
+            'secondary_btn_url' => trim((string) ($decoded['secondary_btn_url'] ?? '')) ?: $defaults['secondary_btn_url'],
+        ];
     }
 }

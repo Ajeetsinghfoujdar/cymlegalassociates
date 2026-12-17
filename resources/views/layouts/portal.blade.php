@@ -26,29 +26,28 @@
         </div>
         <nav id="portal-sidebar-nav" class="hidden lg:block p-4 space-y-1 text-sm font-medium border-b lg:border-b-0 border-navy-800">
             @if(auth()->user()->isAdminStaff())
-                <div class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-stone-400">CRM &amp; Admin</div>
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.dashboard') ? 'bg-navy-800 text-gold-400' : '' }}">
+                <a href="{{ route('admin.dashboard') }}" title="Overall CRM counts, court dates, and recent enquiries" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.dashboard') ? 'bg-navy-800 text-gold-400' : '' }}">
                     <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm10 8h8V11h-8v10zM3 21h8v-6H3v6zm10-12h8V3h-8v6z"/></svg>
                     <span>Dashboard Overview</span>
                 </a>
-                @if(auth()->user()->hasPermission('enquiries.manage'))
+                @if(auth()->user()->hasPermission('enquiries.manage') || auth()->user()->hasPermission('leads.manage'))
                     @php($unopenedEnquiriesCount = \App\Models\Enquiry::unopenedCount())
-                    <a href="{{ route('admin.enquiries.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.enquiries.*') ? 'bg-navy-800 text-gold-400' : '' }}">
+                    <a href="{{ route('admin.enquiries.index') }}"
+                       title="Incoming consultation/contact enquiries & pre-client lead follow-up stages"
+                       class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.enquiries.*', 'admin.leads.*') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                        <span>Enquiries</span>
+                        <span>Enquiries &amp; Leads</span>
+                        <span title="Enquiries come from Consultation, Contact &amp; Service forms. Leads track follow-up until converted to Client." class="text-stone-400 hover:text-gold-400 text-[11px] leading-none">ⓘ</span>
                         <span id="sidebar-unopened-enquiries-badge" title="Not Opened Enquiries" class="ml-auto inline-flex items-center justify-center rounded-full bg-gold-500 text-navy-950 px-2 py-0.5 text-[11px] font-bold leading-none {{ $unopenedEnquiriesCount > 0 ? '' : 'hidden' }}">{{ $unopenedEnquiriesCount }}</span>
                     </a>
                 @endif
-                @if(auth()->user()->hasPermission('leads.manage'))
-                    <a href="{{ route('admin.leads.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.leads.*') ? 'bg-navy-800 text-gold-400' : '' }}">
-                        <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                        <span>Leads</span>
-                    </a>
-                @endif
                 @if(auth()->user()->hasPermission('clients.manage'))
-                    <a href="{{ route('admin.clients.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.clients.*') ? 'bg-navy-800 text-gold-400' : '' }}">
+                    <a href="{{ route('admin.clients.index') }}"
+                       title="Converted &amp; onboarded clients with active legal cases and portal access"
+                       class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.clients.*') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         <span>Clients</span>
+                        <span title="Shows converted clients (created after clicking Convert to Case on an Enquiry)" class="ml-auto text-stone-400 hover:text-gold-400 text-[11px] leading-none">ⓘ</span>
                     </a>
                 @endif
                 @if(auth()->user()->hasPermission('cases.manage'))
@@ -89,25 +88,21 @@
                 @endif
                 @if(auth()->user()->hasPermission('seo.manage') || auth()->user()->hasPermission('cms.manage'))
                     <div class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-stone-400">Content Management</div>
-                    <a href="{{ route('admin.seo-cms.index', ['tab' => 'core']) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.*') && request('tab') === 'core' ? 'bg-navy-800 text-gold-400' : '' }}">
+                    <a href="{{ route('admin.seo-cms.index', ['tab' => 'core']) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.*') && request('tab', 'core') === 'core' ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        <span>Website Pages</span>
+                        <span>Pages</span>
                     </a>
-                    <a href="{{ route('admin.seo-cms.index', ['tab' => 'service']) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.*') && request('tab') === 'service' ? 'bg-navy-800 text-gold-400' : '' }}">
+                    <a href="{{ route('admin.services.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.services.*') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                        <span>Legal Services</span>
+                        <span>Services</span>
                     </a>
                     <a href="{{ route('admin.seo-cms.index', ['tab' => 'immigration']) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.*') && request('tab') === 'immigration' ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span>Immigration Pages</span>
                     </a>
-                    <a href="{{ route('admin.seo-cms.index', ['tab' => 'posts']) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.*') && request('tab') === 'posts' ? 'bg-navy-800 text-gold-400' : '' }}">
+                    <a href="{{ route('admin.blogs.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.blogs.*', 'admin.seo-cms.blogs.*') || (request()->routeIs('admin.seo-cms.*') && request('tab') === 'posts') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
                         <span>Blog &amp; News Posts</span>
-                    </a>
-                    <a href="{{ route('admin.seo-cms.index', ['tab' => 'legal_policy']) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.*') && request('tab') === 'legal_policy' ? 'bg-navy-800 text-gold-400' : '' }}">
-                        <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                        <span>Legal Policies</span>
                     </a>
                     <a href="{{ route('admin.sliders.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.sliders.*') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -116,10 +111,6 @@
                     <a href="{{ route('admin.testimonials.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.testimonials.*') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
                         <span>Stories &amp; Testimonials</span>
-                    </a>
-                    <a href="{{ route('admin.seo-cms.blogs.create') }}" class="flex items-center gap-2.5 rounded px-3 py-2 text-gold-400 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.blogs.create') ? 'bg-navy-800' : '' }}">
-                        <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        <span>+ Add New Blog Post</span>
                     </a>
 
                     <div class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-stone-400">Appearance</div>

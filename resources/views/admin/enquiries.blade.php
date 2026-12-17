@@ -1,10 +1,11 @@
 @extends('layouts.portal')
 
-@section('title', 'Enquiry Management | CYM CRM')
-@section('heading', 'Enquiry Management')
+@section('title', 'Enquiries & Leads | CYM CRM')
+@section('heading', 'Enquiries & Lead Pipeline')
 
 @section('content')
 @php
+    $activeTab = $activeTab ?? 'enquiries';
     $priorityBadge = static function (string $priority): string {
         return match ($priority) {
             'urgent' => 'bg-red-100 text-red-800 border-red-200',
@@ -16,40 +17,82 @@
     $statusLabel = static fn (string $st): string => ucwords(str_replace('_', ' ', $st));
 @endphp
 
+<!-- Primary Module Tabs (Enquiries Inbox + Lead Pipeline) & Menu Info Icon -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+        <a href="{{ route('admin.enquiries.index', ['tab' => 'enquiries']) }}"
+           class="inline-flex items-center gap-2 rounded-lg px-4 py-2 font-semibold transition {{ $activeTab === 'enquiries' ? 'bg-navy-900 text-gold-400 shadow-sm' : 'bg-white border border-stone-200 text-zinc-700 hover:bg-stone-100' }}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <span>Enquiries Inbox</span>
+            <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $activeTab === 'enquiries' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $totalEnquiriesCount }}</span>
+        </a>
+
+        <a href="{{ route('admin.enquiries.index', ['tab' => 'leads']) }}"
+           class="inline-flex items-center gap-2 rounded-lg px-4 py-2 font-semibold transition {{ $activeTab === 'leads' ? 'bg-navy-900 text-gold-400 shadow-sm' : 'bg-white border border-stone-200 text-zinc-700 hover:bg-stone-100' }}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+            <span>Lead Pipeline</span>
+            <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $activeTab === 'leads' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $totalLeadsCount ?? 0 }}</span>
+        </a>
+
+        <button type="button"
+                onclick="document.getElementById('enquiriesInfoBox').classList.toggle('hidden')"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-100 transition"
+                title="Click to see what data appears in Enquiries &amp; Leads">
+            <svg class="w-4 h-4 text-blue-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Menu Info</span>
+        </button>
+    </div>
+
+    @if(auth()->user()->hasPermission('reports.view'))
+        <a href="{{ route('admin.export', 'enquiries') }}" class="btn-gold !py-2 !px-3.5 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Export CSV</span>
+        </a>
+    @endif
+</div>
+
+<!-- Expandable Menu Info Guide -->
+<div id="enquiriesInfoBox" class="hidden rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs sm:text-sm text-slate-700 space-y-1.5">
+    <div class="font-bold text-navy-900 flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>How Enquiries &amp; Leads Work</span>
+    </div>
+    <ul class="list-disc pl-5 space-y-1 text-xs text-slate-600 leading-relaxed">
+        <li><strong>Where Data Comes From:</strong> Every submission from <em>Book a Consultation</em>, <em>Contact Us</em>, and <em>Service Sub-Category / Service Popups</em> arrives in <strong>Enquiries Inbox</strong> (`Not Open` badge until opened) and automatically creates a follow-up entry in <strong>Lead Pipeline</strong>.</li>
+        <li><strong>Lead Pipeline Tab:</strong> Track pre-client follow-up stages (<em>New → Contacted → Qualified → Proposal Sent → Converted / Lost</em>).</li>
+        <li><strong>Moving to Clients:</strong> Click <strong>Open</strong> to review full details, then click <strong>Convert to Case</strong> once confirmed—that creates their <strong>Client</strong> record, Legal Case, and Client Portal login automatically.</li>
+    </ul>
+</div>
+
+@if($activeTab === 'enquiries')
 <!-- Unified Summary Tabs & Filter Bar -->
 <div class="card-legal !p-4 sm:!p-5 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
         <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <a href="{{ route('admin.enquiries.index') }}"
+            <a href="{{ route('admin.enquiries.index', ['tab' => 'enquiries']) }}"
                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition {{ !request('open_state') ? 'bg-navy-900 text-white border-navy-900 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                 <span>All Enquiries</span>
                 <span class="rounded-full px-1.5 py-0.5 text-[11px] {{ !request('open_state') ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $totalEnquiriesCount }}</span>
             </a>
 
-            <a href="{{ route('admin.enquiries.index', ['open_state' => 'unopened']) }}"
+            <a href="{{ route('admin.enquiries.index', ['tab' => 'enquiries', 'open_state' => 'unopened']) }}"
                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition {{ request('open_state') === 'unopened' ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                 <span>Not Open</span>
                 <span id="enquiries-unopened-count" class="rounded-full px-1.5 py-0.5 text-[11px] font-bold {{ request('open_state') === 'unopened' ? 'bg-white/25 text-white' : 'bg-amber-200/80 text-amber-950' }}">{{ $unopenedCount }}</span>
             </a>
 
-            <a href="{{ route('admin.enquiries.index', ['open_state' => 'opened']) }}"
+            <a href="{{ route('admin.enquiries.index', ['tab' => 'enquiries', 'open_state' => 'opened']) }}"
                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition {{ request('open_state') === 'opened' ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 19v-8.93a2 2 0 01.89-1.664l7-4.666a2 2 0 012.22 0l7 4.666A2 2 0 0121 10.07V19M3 19a2 2 0 002 2h14a2 2 0 002-2M3 19l6.75-4.5M21 19l-6.75-4.5M3 10l6.75 4.5M21 10l-6.75 4.5m0 0l-1.14.76a2 2 0 01-2.22 0l-1.14-.76"/></svg>
                 <span>Opened</span>
             </a>
         </div>
-
-        @if(auth()->user()->hasPermission('reports.view'))
-            <a href="{{ route('admin.export', 'enquiries') }}" class="btn-gold !py-1.5 !px-3.5 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                <span>Export CSV</span>
-            </a>
-        @endif
     </div>
 
     <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 text-sm">
+        <input type="hidden" name="tab" value="enquiries">
         <div class="relative sm:col-span-2 lg:col-span-5">
             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Search ID, client name, email, service..." class="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-navy-800 focus:outline-none">
@@ -345,6 +388,81 @@
         <div class="card-legal !p-3">{{ $enquiries->links() }}</div>
     @endif
 </div>
+@else
+<!-- Lead Pipeline Tab -->
+<div class="card-legal !p-4">
+    <form method="GET" action="{{ route('admin.enquiries.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 text-sm">
+        <input type="hidden" name="tab" value="leads">
+        <div class="lg:col-span-6">
+            <input type="text" name="q" value="{{ request('q') }}" placeholder="Search lead code, name, email, service interest..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div class="lg:col-span-4">
+            <select name="stage" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="">All Lead Stages</option>
+                @foreach(['new','contacted','qualified','proposal_sent','converted','lost'] as $st)
+                    <option value="{{ $st }}" {{ request('stage') === $st ? 'selected' : '' }}>{{ $statusLabel($st) }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="lg:col-span-2 flex items-center gap-2">
+            <button type="submit" class="btn-navy flex-1 !py-2 !text-xs">Filter</button>
+            @if(request()->hasAny(['q', 'stage']))
+                <a href="{{ route('admin.enquiries.index', ['tab' => 'leads']) }}" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-600">Reset</a>
+            @endif
+        </div>
+    </form>
+</div>
+
+<div class="card-legal !p-0 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr>
+                    <th class="py-3 pl-5 pr-3">Lead Code</th>
+                    <th class="py-3 px-3">Prospect Details</th>
+                    <th class="py-3 px-3">Service Interest</th>
+                    <th class="py-3 px-3">Source</th>
+                    <th class="py-3 pl-3 pr-5 text-right">Follow-Up Stage</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse($leads ?? [] as $lead)
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="py-3.5 pl-5 pr-3 whitespace-nowrap">
+                            <div class="font-bold text-navy-900">{{ $lead->lead_code }}</div>
+                            @if($lead->enquiry)
+                                <div class="text-[11px] text-slate-500">From: {{ $lead->enquiry->enquiry_code }}</div>
+                            @endif
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <div class="font-semibold text-navy-900">{{ $lead->full_name }}</div>
+                            <div class="text-xs text-slate-500">{{ $lead->email }} • {{ $lead->whatsapp_number }}</div>
+                        </td>
+                        <td class="py-3.5 px-3 text-slate-700 font-medium">{{ $lead->service_interest }}</td>
+                        <td class="py-3.5 px-3 text-xs text-slate-500">{{ $statusLabel($lead->source ?: 'website_enquiry') }}</td>
+                        <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                            <form method="POST" action="{{ route('admin.leads.update', $lead) }}" class="inline-flex items-center gap-2">
+                                @csrf @method('PATCH')
+                                <select name="stage" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium">
+                                    @foreach(['new','contacted','qualified','proposal_sent','converted','lost'] as $stage)
+                                        <option value="{{ $stage }}" {{ $lead->stage === $stage ? 'selected' : '' }}>{{ $statusLabel($stage) }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="btn-navy !py-1 !px-3 !text-xs">Update</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="py-10 text-center text-slate-500">No leads found.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if(isset($leads) && $leads->hasPages())
+        <div class="px-5 py-3.5 border-t border-slate-100">{{ $leads->links() }}</div>
+    @endif
+</div>
+@endif
 
 <!-- Enquiry Detail Modal -->
 <div id="enquiryDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="enqModalTitle">

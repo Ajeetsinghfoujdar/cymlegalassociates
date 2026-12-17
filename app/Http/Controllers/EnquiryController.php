@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ConsentRecord;
 use App\Models\Enquiry;
 use App\Models\Lead;
+use App\Models\ServiceCategory;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Models\WebsitePage;
 use App\Notifications\SystemAlertNotification;
@@ -24,9 +26,15 @@ class EnquiryController extends Controller
         $page = WebsitePage::where('slug', $slug)->first()
             ?? WebsitePage::where('slug', 'online-legal-consultation')->first();
 
+        $categoryNames = ServiceCategory::where('is_active', true)
+            ->orderBy('sort_order')
+            ->pluck('name')
+            ->all();
+        $services = array_values(array_unique(array_merge($categoryNames, config('cyd.enquiry_services', []))));
+
         return view('public.enquiry-create', [
             'page' => $page,
-            'services' => config('cyd.enquiry_services'),
+            'services' => $services,
         ]);
     }
 
@@ -128,11 +136,12 @@ class EnquiryController extends Controller
             route('admin.enquiries.index')
         ));
 
-        // Send Email & WhatsApp acknowledgements
+        // Send Email & WhatsApp acknowledgements to client
         $rendered = $comms->renderTemplate('enquiry_acknowledgement', [
             'full_name' => $enquiry->full_name,
             'enquiry_code' => $enquiry->enquiry_code,
             'service_required' => $enquiry->service_required,
+            'enquiry_category' => $enquiry->enquiry_category,
             'preferred_contact_method' => $enquiry->preferred_contact_method,
         ]);
 
@@ -145,6 +154,33 @@ class EnquiryController extends Controller
             "enquiry-email-{$enquiry->id}",
             $enquiry
         );
+
+        // Also send full notification Email to Admin
+        $adminEmail = SiteSetting::firmEmail();
+        $waClientDigits = preg_replace('/[^0-9]/', '', (string) $enquiry->whatsapp_number);
+        $adminBody = "New Enquiry Submitted on CYM Legal Associates\n\n"
+            . "Enquiry ID: {$enquiry->enquiry_code}\n"
+            . "Client Name: {$enquiry->full_name}\n"
+            . "Client Email: {$enquiry->email}\n"
+            . "WhatsApp / Phone: {$enquiry->whatsapp_number}\n"
+            . "Location: {$enquiry->city}, {$enquiry->state} ({$enquiry->country})\n"
+            . "Parent Service / Area: {$enquiry->service_required}\n"
+            . "Sub Category / Subject: {$enquiry->enquiry_category}\n"
+            . "Preferred Contact: {$enquiry->preferred_contact_method}\n\n"
+            . "Client Message:\n{$enquiry->description}\n\n"
+            . ($waClientDigits ? "Direct Client WhatsApp: https://wa.me/{$waClientDigits}\n" : '')
+            . 'Manage in CRM: ' . route('admin.enquiries.index');
+
+        $comms->sendEmail(
+            $adminEmail,
+            "New Legal Enquiry ({$enquiry->enquiry_code}) - {$enquiry->service_required}",
+            $adminBody,
+            'CYM Legal Associates Admin',
+            'admin_enquiry_alert',
+            "enquiry-admin-email-{$enquiry->id}",
+            $enquiry
+        );
+
         $comms->sendWhatsApp(
             $enquiry->whatsapp_number,
             $rendered['whatsapp_body'],

@@ -9,10 +9,9 @@
         @php
             $tabs = [
                 'all' => 'All Content',
-                'core' => 'Website Pages',
-                'service' => 'Legal Services',
+                'core' => 'Pages',
+                'service' => 'Services',
                 'immigration' => 'Immigration',
-                'legal_policy' => 'Policies',
                 'posts' => 'Blog & News Posts',
             ];
         @endphp

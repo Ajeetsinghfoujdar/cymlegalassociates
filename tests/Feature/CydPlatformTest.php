@@ -425,6 +425,18 @@ class CydPlatformTest extends TestCase
             $this->get('/legal-services')->assertOk();
         }
 
+        // Blank URL auto-generates slug from Navigation Label
+        $aboutMenu = \App\Models\MenuItem::where('url', '/about')->first();
+        if ($aboutMenu) {
+            $this->patch(route('admin.menus.update', $aboutMenu), [
+                'label' => 'About Firm',
+                'url' => '',
+                'is_active' => 1,
+            ])->assertRedirect();
+            $this->assertSame('/about-firm', $aboutMenu->fresh()->url);
+            $this->get('/about-firm')->assertOk();
+        }
+
         // Success Stories & Testimonials CMS CRUD (WordPress Post Style + CKEditor)
         $this->actingAs($admin)->get(route('admin.testimonials.index'))->assertOk();
         $this->get(route('admin.testimonials.create'))->assertOk()->assertSee('ClassicEditor', false);
@@ -620,5 +632,196 @@ class CydPlatformTest extends TestCase
 
         $this->assertNotNull($enq2->fresh()->opened_at);
         $this->assertSame($baselineUnopened, Enquiry::unopenedCount());
+    }
+
+    public function test_three_level_service_catalog_popup_and_branded_dual_emails(): void
+    {
+        $this->seed();
+        $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+
+        // Seeded 15 parent categories & 105 services
+        $this->assertSame(15, \App\Models\ServiceCategory::count());
+        $this->assertSame(105, \App\Models\LegalService::count());
+
+        // Home shows Parent Categories and links to detail pages
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Corporate Law')
+            ->assertSee(route('services.category.show', 'corporate-law'), false);
+
+        // Parent Category detail page shows Sub Categories, inside Services & Consultation Popup Modal
+        $this->get(route('services.category.show', 'corporate-law'))
+            ->assertOk()
+            ->assertSee('Company Registration')
+            ->assertSee('Private Limited Company Registration')
+            ->assertSee('Contact on WhatsApp')
+            ->assertSee('Open Enquiry Form');
+
+        // WordPress-style Admin Services CMS: create Parent Category -> Sub Category -> Service
+        $this->actingAs($admin)->get(route('admin.services.index'))->assertOk();
+        $this->get(route('admin.services.categories'))->assertOk();
+        $this->get(route('admin.services.sub-categories'))->assertOk();
+        $this->get(route('admin.services.create'))->assertOk()->assertSee('ClassicEditor', false);
+
+        $this->post(route('admin.services.categories.store'), [
+            'name' => 'Maritime & Shipping Law',
+            'short_description' => 'Admiralty & cargo disputes.',
+            'overview_html' => '<p>Comprehensive maritime counsel.</p>',
+            'is_active' => 1,
+        ])->assertRedirect(route('admin.services.categories'));
+
+        $cat = \App\Models\ServiceCategory::where('name', 'Maritime & Shipping Law')->firstOrFail();
+
+        $this->post(route('admin.services.sub-categories.store'), [
+            'service_category_id' => $cat->id,
+            'name' => 'Vessel Arrest & Release',
+            'description' => 'Urgent High Court admiralty filings.',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $subCat = \App\Models\ServiceSubCategory::where('service_category_id', $cat->id)->firstOrFail();
+
+        $this->post(route('admin.services.store'), [
+            'service_category_id' => $cat->id,
+            'service_sub_category_id' => $subCat->id,
+            'title' => 'Admiralty Arrest Petition',
+            'short_description' => 'Urgent maritime claim petition.',
+            'content_html' => '<p>Representing shipowners and cargo claimants.</p>',
+            'is_active' => 1,
+        ])->assertRedirect(route('admin.services.index'));
+
+        $this->get(route('services.category.show', $cat->slug))
+            ->assertOk()
+            ->assertSee('Vessel Arrest &amp; Release', false)
+            ->assertSee('Admiralty Arrest Petition')
+            ->assertSee('Comprehensive maritime counsel.');
+
+        // Branded HTML email rendering includes CYM logo and WhatsApp URL
+        $comms = app(\App\Services\CommunicationService::class);
+        $rendered = $comms->renderTemplate('enquiry_acknowledgement', [
+            'full_name' => 'Rohan Shah',
+            'enquiry_code' => 'CYM-ENQ-TEST-99',
+            'service_required' => 'Corporate Law',
+            'enquiry_category' => 'Company Registration',
+            'preferred_contact_method' => 'WhatsApp',
+        ]);
+        $this->assertStringContainsString('https://wa.me/', $rendered['email_body']);
+        $html = $comms->renderBrandedEmailHtml($rendered['subject'], $rendered['email_body']);
+        $this->assertStringContainsString('CYM Legal Associates', $html);
+        $this->assertStringContainsString('Chat with Us on WhatsApp', $html);
+        $this->assertStringContainsString('https://wa.me/', $html);
+
+        // Submitting an enquiry sends email to BOTH user and admin
+        $this->post(route('enquiry.store'), [
+            'full_name' => 'Neha Trivedi',
+            'email' => 'neha.client@example.com',
+            'whatsapp_number' => '+919876543211',
+            'country' => 'India',
+            'state' => 'Gujarat',
+            'city' => 'Ahmedabad',
+            'service_required' => 'Corporate Law',
+            'enquiry_category' => 'Company Registration - Private Limited Company Registration',
+            'description' => 'Need incorporation advisory.',
+            'preferred_contact_method' => 'WhatsApp',
+            'privacy_consent' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('email_logs', [
+            'recipient_email' => 'neha.client@example.com',
+            'template_key' => 'enquiry_acknowledgement',
+        ]);
+        $this->assertDatabaseHas('email_logs', [
+            'recipient_email' => \App\Models\SiteSetting::firmEmail(),
+            'template_key' => 'admin_enquiry_alert',
+        ]);
+
+        // Clean Content Management sidebar (Pages with policies combined, no Legal Policies or Add New Blog Post sidebar items)
+        $this->actingAs($admin)->get(route('admin.seo-cms.index', ['tab' => 'core']))
+            ->assertOk()
+            ->assertDontSee('+ Add New Blog Post')
+            ->assertDontSee('Legal Policies')
+            ->assertSee('Privacy Policy')
+            ->assertSee('Terms &amp; Conditions', false)
+            ->assertSee('Disclaimer');
+
+        // WordPress-style Blog & News Posts + Categories CMS
+        $this->get(route('admin.blogs.index'))->assertOk();
+        $this->get(route('admin.blogs.categories'))->assertOk();
+        $this->post(route('admin.blogs.categories.store'), [
+            'name' => 'NRI Property Guides',
+            'description' => 'Guides for NRI property compliance.',
+            'is_active' => 1,
+        ])->assertRedirect(route('admin.blogs.categories'));
+
+        $this->post(route('admin.blogs.store'), [
+            'title' => 'NRI Stamp Duty Rules 2026',
+            'category' => 'NRI Property Guides',
+            'excerpt' => 'Summary of NRI stamp duty norms.',
+            'content' => '<p>Detailed NRI compliance guide.</p>',
+            'is_published' => 1,
+        ])->assertRedirect();
+
+        $wpPost = \App\Models\Blog::where('title', 'NRI Stamp Duty Rules 2026')->firstOrFail();
+        $this->get(route('blog.show', $wpPost->slug))->assertOk()->assertSee('NRI Property Guides');
+
+        // Unified Enquiries & Leads tabs + Converted-only Clients + Info Guides
+        $this->actingAs($admin)->get(route('admin.enquiries.index'))
+            ->assertOk()
+            ->assertSee('Enquiries Inbox')
+            ->assertSee('Lead Pipeline')
+            ->assertSee('How Enquiries &amp; Leads Work', false);
+
+        $this->get(route('admin.enquiries.index', ['tab' => 'leads']))
+            ->assertOk()
+            ->assertSee('Follow-Up Stage');
+
+        $unconvertedDirect = \App\Models\Client::create([
+            'client_code' => 'CYM-CL-UNCONV-1',
+            'full_name' => 'WalkIn Pending Client',
+            'email' => 'walkin.pending@example.com',
+            'whatsapp_number' => '+919900001122',
+            'country' => 'India',
+            'category' => 'General',
+            'preferred_language' => 'en',
+        ]);
+
+        $this->get(route('admin.clients.index'))
+            ->assertOk()
+            ->assertSee('How Clients Works')
+            ->assertDontSee('WalkIn Pending Client');
+
+        $this->get(route('admin.clients.index', ['scope' => 'all']))
+            ->assertOk()
+            ->assertSee('WalkIn Pending Client');
+
+        // Homepage International Support & Contact & Online Enquiry editable from Home Page backend
+        $homePage = \App\Models\WebsitePage::where('slug', 'home')->firstOrFail();
+        $this->actingAs($admin)->get(route('admin.seo-cms.pages.edit', $homePage))
+            ->assertOk()
+            ->assertSee('International Support (Homepage Section)')
+            ->assertSee('Contact &amp; Online Enquiry (Homepage Section)', false);
+
+        $this->patch(route('admin.seo-cms.pages.update', $homePage), [
+            'home_about_heading' => 'About CYM Legal Firm Overview',
+            'intl_heading' => 'Global Legal Desk Updated',
+            'intl_subheading' => 'Cross-border support updated from Home editor.',
+            'intl_names' => ['India', 'UAE'],
+            'intl_codes' => ['in', 'ae'],
+            'intl_slugs' => ['legal-services', 'immigration-services'],
+            'contact_heading' => 'Reach CYM Legal Desk',
+            'contact_description' => 'Updated online enquiry prompt.',
+            'contact_primary_text' => 'Start Consultation',
+            'contact_primary_url' => '/online-legal-consultation',
+            'contact_secondary_text' => 'Join as Advocate',
+            'contact_secondary_url' => '/register-as-an-advocate',
+        ])->assertRedirect();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('About CYM Legal Firm Overview')
+            ->assertSee('Global Legal Desk Updated')
+            ->assertSee('UAE')
+            ->assertSee('Reach CYM Legal Desk')
+            ->assertSee('Start Consultation');
     }
 }

@@ -60,7 +60,7 @@
             </div>
             <div>
                 <label class="text-sm font-semibold text-slate-700">Case / Enquiry Category *</label>
-                <input type="text" name="enquiry_category" value="{{ old('enquiry_category', request('service', 'Legal Consultation')) }}" required class="input-legal">
+                <input type="text" name="enquiry_category" value="{{ old('enquiry_category', request('category', request('service', 'Legal Consultation'))) }}" required class="input-legal">
             </div>
             <div>
                 <label class="text-sm font-semibold text-slate-700">Preferred Contact Method *</label>

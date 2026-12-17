@@ -10,6 +10,7 @@ use App\Models\HomeSlider;
 use App\Models\MenuItem;
 use App\Models\PracticeArea;
 use App\Models\Seminar;
+use App\Models\ServiceCategory;
 use App\Models\SiteSetting;
 use App\Models\Testimonial;
 use App\Models\WebsitePage;
@@ -30,12 +31,18 @@ class PublicSiteController extends Controller
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
-        $expertiseServices = WebsitePage::where('page_type', 'service')
-            ->where('is_published', true)
-            ->where('slug', '!=', 'legal-services')
+        $expertiseServices = ServiceCategory::where('is_active', true)
+            ->orderBy('sort_order')
             ->orderBy('id')
-            ->limit(8)
             ->get();
+        if ($expertiseServices->isEmpty()) {
+            $expertiseServices = WebsitePage::where('page_type', 'service')
+                ->where('is_published', true)
+                ->where('slug', '!=', 'legal-services')
+                ->orderBy('id')
+                ->limit(8)
+                ->get();
+        }
         $practiceAreas = PracticeArea::where('is_active', true)->limit(8)->get();
         $team = Advocate::where('status', 'approved')
             ->where('is_featured_on_website', true)
@@ -113,8 +120,26 @@ class PublicSiteController extends Controller
         if ($resolvedSlug === 'legal-team' || $resolvedSlug === 'founder-leadership') {
             $extra['advocates'] = Advocate::where('status', 'approved')->orderByDesc('years_of_experience')->get();
         }
-        if ($resolvedSlug === 'our-expertise' || $resolvedSlug === 'legal-services' || $resolvedSlug === 'immigration-services') {
+        if ($resolvedSlug === 'our-expertise' || $resolvedSlug === 'legal-services') {
+            $extra['serviceCategories'] = ServiceCategory::where('is_active', true)
+                ->withCount(['subCategories', 'services'])
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
             $extra['servicePages'] = WebsitePage::whereIn('page_type', ['service', 'immigration'])->where('is_published', true)->get();
+        } elseif ($resolvedSlug === 'immigration-services') {
+            $extra['servicePages'] = WebsitePage::whereIn('page_type', ['service', 'immigration'])->where('is_published', true)->get();
+        }
+
+        $matchedServiceCategory = ServiceCategory::where('slug', $resolvedSlug)
+            ->where('is_active', true)
+            ->with([
+                'subCategories' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
+                'subCategories.services' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
+            ])
+            ->first();
+        if ($matchedServiceCategory) {
+            $extra['matchedServiceCategory'] = $matchedServiceCategory;
         }
         if ($resolvedSlug === 'success-stories') {
             $extra['stories'] = Testimonial::where('is_published', true)->where('client_consent_given', true)->latest()->get();
@@ -128,6 +153,19 @@ class PublicSiteController extends Controller
         }
 
         return view('public.page', array_merge(['page' => $page], $extra));
+    }
+
+    public function serviceCategory(string $slug): View
+    {
+        $category = ServiceCategory::where('slug', $slug)
+            ->where('is_active', true)
+            ->with([
+                'subCategories' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
+                'subCategories.services' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
+            ])
+            ->firstOrFail();
+
+        return view('public.service-category', compact('category'));
     }
 
     public function blogShow(string $slug): View

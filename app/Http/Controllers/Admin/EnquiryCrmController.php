@@ -23,29 +23,59 @@ class EnquiryCrmController extends Controller
 {
     public function enquiries(Request $request): View
     {
-        abort_unless($request->user()->hasPermission('enquiries.manage'), 403);
+        abort_unless($request->user()->hasPermission('enquiries.manage') || $request->user()->hasPermission('leads.manage'), 403);
+
+        $activeTab = $request->input('tab', 'enquiries');
+        if (! in_array($activeTab, ['enquiries', 'leads'], true)) {
+            $activeTab = 'enquiries';
+        }
+        if ($activeTab === 'enquiries' && ! $request->user()->hasPermission('enquiries.manage') && $request->user()->hasPermission('leads.manage')) {
+            $activeTab = 'leads';
+        }
 
         $enquiries = Enquiry::with(['assignedUser', 'client'])
-            ->when($request->filled('q'), function ($q) use ($request) {
+            ->when($activeTab === 'enquiries' && $request->filled('q'), function ($q) use ($request) {
                 $s = '%' . $request->input('q') . '%';
                 $q->where(fn ($sub) => $sub->where('enquiry_code', 'like', $s)
                     ->orWhere('full_name', 'like', $s)
                     ->orWhere('email', 'like', $s)
                     ->orWhere('service_required', 'like', $s));
             })
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
-            ->when($request->filled('priority'), fn ($q) => $q->where('priority', $request->input('priority')))
-            ->when($request->input('open_state') === 'unopened', fn ($q) => $q->unopened())
-            ->when($request->input('open_state') === 'opened', fn ($q) => $q->opened())
+            ->when($activeTab === 'enquiries' && $request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->when($activeTab === 'enquiries' && $request->filled('priority'), fn ($q) => $q->where('priority', $request->input('priority')))
+            ->when($activeTab === 'enquiries' && $request->input('open_state') === 'unopened', fn ($q) => $q->unopened())
+            ->when($activeTab === 'enquiries' && $request->input('open_state') === 'opened', fn ($q) => $q->opened())
             ->orderBy($request->input('sort', 'created_at'), $request->input('dir', 'desc') === 'asc' ? 'asc' : 'desc')
-            ->paginate(15)
+            ->paginate(15, ['*'], 'enq_page')
+            ->withQueryString();
+
+        $leads = Lead::with(['enquiry', 'assignedUser'])
+            ->when($activeTab === 'leads' && $request->filled('q'), function ($q) use ($request) {
+                $s = '%' . $request->input('q') . '%';
+                $q->where(fn ($sub) => $sub->where('full_name', 'like', $s)
+                    ->orWhere('email', 'like', $s)
+                    ->orWhere('lead_code', 'like', $s)
+                    ->orWhere('service_interest', 'like', $s));
+            })
+            ->when($activeTab === 'leads' && $request->filled('stage'), fn ($q) => $q->where('stage', $request->input('stage')))
+            ->latest()
+            ->paginate(15, ['*'], 'lead_page')
             ->withQueryString();
 
         $staffUsers = User::whereHas('roles', fn ($q) => $q->whereNotIn('slug', ['client', 'registered_lawyer']))->get();
         $unopenedCount = Enquiry::unopenedCount();
         $totalEnquiriesCount = Enquiry::count();
+        $totalLeadsCount = Lead::count();
 
-        return view('admin.enquiries', compact('enquiries', 'staffUsers', 'unopenedCount', 'totalEnquiriesCount'));
+        return view('admin.enquiries', compact(
+            'enquiries',
+            'leads',
+            'staffUsers',
+            'unopenedCount',
+            'totalEnquiriesCount',
+            'totalLeadsCount',
+            'activeTab'
+        ));
     }
 
     public function openEnquiry(Request $request, Enquiry $enquiry): JsonResponse|RedirectResponse
@@ -170,16 +200,9 @@ class EnquiryCrmController extends Controller
     {
         abort_unless($request->user()->hasPermission('leads.manage'), 403);
 
-        $leads = Lead::with(['enquiry', 'assignedUser'])
-            ->when($request->filled('q'), fn ($q) => $q->where('full_name', 'like', '%' . $request->input('q') . '%')
-                ->orWhere('email', 'like', '%' . $request->input('q') . '%')
-                ->orWhere('lead_code', 'like', '%' . $request->input('q') . '%'))
-            ->when($request->filled('stage'), fn ($q) => $q->where('stage', $request->input('stage')))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+        $request->merge(['tab' => 'leads']);
 
-        return view('admin.leads', compact('leads'));
+        return $this->enquiries($request);
     }
 
     public function updateLead(Request $request, Lead $lead): RedirectResponse

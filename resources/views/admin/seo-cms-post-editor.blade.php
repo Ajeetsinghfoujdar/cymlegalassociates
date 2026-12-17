@@ -1,18 +1,25 @@
 @extends('layouts.portal')
 
-@section('title', ($blog->exists ? 'Edit Post' : 'Add New Post') . ' | CYM Content Manager')
+@section('title', ($blog->exists ? 'Edit Post' : 'Add New Post') . ' | CYM Blog Manager')
 @section('heading', $blog->exists ? 'Edit Post: ' . $blog->title : 'Add New Post')
 
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3">
-    <a href="{{ route('admin.seo-cms.index', ['tab' => 'posts']) }}" class="text-sm font-semibold text-navy-900 underline">← Back to All Content</a>
-    @if($blog->exists)
-        <a href="{{ route('blog.show', $blog->slug) }}" target="_blank" class="btn-navy !py-1.5 !px-3 !text-xs">View Live Post</a>
-    @endif
-</div>
+@include('admin.blogs._tabs')
+
+@php
+    $categoryList = isset($categories) && $categories->isNotEmpty()
+        ? $categories->pluck('name')->all()
+        : \App\Models\BlogCategory::where('is_active', true)->orderBy('sort_order')->pluck('name')->all();
+    if (empty($categoryList)) {
+        $categoryList = ['Legal Updates', 'News & Announcements', 'Case Studies'];
+    }
+    if ($blog->category && !in_array($blog->category, $categoryList, true)) {
+        $categoryList[] = $blog->category;
+    }
+@endphp
 
 <form method="POST"
-      action="{{ $blog->exists ? route('admin.seo-cms.blogs.update', $blog) : route('admin.seo-cms.blogs.store') }}"
+      action="{{ $blog->exists ? route('admin.blogs.update', $blog) : route('admin.blogs.store') }}"
       enctype="multipart/form-data"
       class="grid lg:grid-cols-12 gap-6">
     @csrf
@@ -25,6 +32,12 @@
                 <label class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Post Title *</label>
                 <input type="text" name="title" value="{{ old('title', $blog->title) }}" required
                        placeholder="Enter post title..." class="input-legal text-lg font-serif font-bold">
+            </div>
+
+            <div>
+                <label class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Permalink / URL Slug</label>
+                <input type="text" name="slug" value="{{ old('slug', $blog->slug) }}"
+                       placeholder="auto-generated from title" class="input-legal text-sm">
             </div>
 
             <div>
@@ -46,20 +59,27 @@
     <div class="lg:col-span-4 min-w-0 space-y-6">
         <div class="card-legal space-y-4">
             <h2 class="text-lg font-serif font-bold text-navy-900">Publish</h2>
-            <div>
-                <label class="text-xs font-semibold text-zinc-600">Category</label>
-                <select name="category" class="input-legal">
-                    @foreach(['Legal Updates', 'News & Announcements', 'Case Studies'] as $cat)
-                        <option value="{{ $cat }}" {{ old('category', $blog->category) === $cat ? 'selected' : '' }}>{{ $cat }}</option>
-                    @endforeach
-                </select>
-            </div>
             <input type="hidden" name="is_published" value="0">
             <label class="flex items-center gap-2 text-sm text-zinc-700">
                 <input type="checkbox" name="is_published" value="1" {{ old('is_published', $blog->is_published ?? true) ? 'checked' : '' }}>
                 <span>Published (Visible on Website)</span>
             </label>
             <button type="submit" class="btn-gold w-full">{{ $blog->exists ? 'Update Post' : 'Publish Post' }}</button>
+            @if($blog->exists)
+                <a href="{{ route('blog.show', $blog->slug) }}" target="_blank" class="btn-navy w-full text-center !py-2 !text-xs">View Live Post →</a>
+            @endif
+        </div>
+
+        <div class="card-legal space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-serif font-bold text-navy-900">Category</h2>
+                <a href="{{ route('admin.blogs.categories') }}" class="text-xs font-semibold text-navy-900 underline">+ Manage Categories</a>
+            </div>
+            <select name="category" required class="input-legal">
+                @foreach($categoryList as $catName)
+                    <option value="{{ $catName }}" {{ old('category', $blog->category) === $catName ? 'selected' : '' }}>{{ $catName }}</option>
+                @endforeach
+            </select>
         </div>
 
         <div class="card-legal space-y-3">
@@ -90,7 +110,7 @@
 </form>
 
 @if($blog->exists)
-    <form method="POST" action="{{ route('admin.seo-cms.blogs.destroy', $blog) }}" onsubmit="return confirm('Permanently delete this post?')" class="pt-2">
+    <form method="POST" action="{{ route('admin.blogs.destroy', $blog) }}" onsubmit="return confirm('Permanently delete this post?')" class="pt-2">
         @csrf @method('DELETE')
         <button type="submit" class="text-sm font-semibold text-rose-700 underline">Move to Trash / Delete Post</button>
     </form>
@@ -108,9 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (form) {
                 form.addEventListener('submit', () => editor.updateSourceElement());
             }
-        }).catch((error) => {
-            console.error('CKEditor failed to initialize:', error);
-        });
+        }).catch(() => {});
     }
 });
 </script>

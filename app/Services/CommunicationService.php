@@ -13,9 +13,32 @@ use Throwable;
 
 class CommunicationService
 {
+    public static function firmWhatsappUrl(?string $prefilledText = null): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', SiteSetting::firmWhatsapp());
+        if ($digits === '') {
+            return '';
+        }
+
+        $url = 'https://wa.me/' . $digits;
+        if ($prefilledText !== null && trim($prefilledText) !== '') {
+            $url .= '?text=' . rawurlencode(trim($prefilledText));
+        }
+
+        return $url;
+    }
+
     public function renderTemplate(string $templateKey, array $variables = [], string $channel = 'email'): array
     {
         $template = MessageTemplate::where('key', $templateKey)->where('is_active', true)->first();
+
+        $variables = array_merge([
+            'whatsapp_url' => static::firmWhatsappUrl(),
+            'firm_phone' => SiteSetting::firmPhone(),
+            'firm_email' => SiteSetting::firmEmail(),
+            'firm_name' => config('cyd.name', 'CYM Legal Associates'),
+            'website_url' => url('/'),
+        ], $variables);
 
         $replace = function (?string $text) use ($variables): string {
             if (! $text) {
@@ -44,6 +67,37 @@ class CommunicationService
         ];
     }
 
+    public function renderBrandedEmailHtml(string $subject, string $body): string
+    {
+        $darkLogo = SiteSetting::getValue('firm_logo_dark');
+        $lightLogo = SiteSetting::getValue('firm_logo_light');
+        $logoUrl = SiteSetting::mediaUrl($darkLogo ?: $lightLogo);
+        if ($logoUrl && ! str_starts_with($logoUrl, 'http://') && ! str_starts_with($logoUrl, 'https://')) {
+            $logoUrl = url($logoUrl);
+        } elseif (! $logoUrl && file_exists(public_path('apple-touch-icon.png'))) {
+            $logoUrl = asset('apple-touch-icon.png');
+        }
+
+        $paragraphs = array_values(array_filter(
+            preg_split("/\r\n\r\n|\n\n/", trim($body)) ?: [$body],
+            fn ($p) => trim($p) !== ''
+        ));
+        if (empty($paragraphs)) {
+            $paragraphs = [$body];
+        }
+
+        return view('emails.cym-branded', [
+            'subjectLine' => $subject,
+            'paragraphs' => $paragraphs,
+            'logoUrl' => $logoUrl,
+            'whatsappUrl' => static::firmWhatsappUrl('Hello CYM Legal Associates, I would like to follow up on my email.'),
+            'firmPhone' => SiteSetting::firmPhone(),
+            'firmEmail' => SiteSetting::firmEmail(),
+            'office1' => SiteSetting::firmAddress(),
+            'office2' => SiteSetting::firmAddress2(),
+        ])->render();
+    }
+
     public function sendEmail(
         string $toEmail,
         string $subject,
@@ -66,8 +120,9 @@ class CommunicationService
                 $fromAddress = SiteSetting::firmEmail();
             }
             $fromName = config('cyd.name', 'CYM Legal Associates');
+            $htmlBody = $this->renderBrandedEmailHtml($subject, $body);
 
-            Mail::raw($body, function ($message) use ($toEmail, $recipientName, $subject, $fromAddress, $fromName) {
+            Mail::html($htmlBody, function ($message) use ($toEmail, $recipientName, $subject, $fromAddress, $fromName) {
                 if (is_string($fromAddress) && trim($fromAddress) !== '') {
                     $message->from(trim($fromAddress), $fromName);
                 }
@@ -111,31 +166,29 @@ class CommunicationService
         $token = config('services.whatsapp.access_token');
 
         $status = 'simulated';
-        $providerMessageId = null;
-        $providerResponse = 'WhatsApp Cloud API credentials not enabled; logged in sandbox mode.';
+        $providerId = null;
+        $error = null;
 
-        if ($enabled && $phoneId && $token) {
+        if ($enabled && $phoneId && $token && $normalized) {
             try {
-                $endpoint = rtrim((string) config('services.whatsapp.api_url'), '/') . "/{$phoneId}/messages";
-                $payload = [
-                    'messaging_product' => 'whatsapp',
-                    'to' => $normalized,
-                    'type' => 'text',
-                    'text' => ['body' => $messageBody],
-                ];
+                $response = Http::withToken($token)
+                    ->post(rtrim(config('services.whatsapp.api_url'), '/') . "/{$phoneId}/messages", [
+                        'messaging_product' => 'whatsapp',
+                        'to' => $normalized,
+                        'type' => 'text',
+                        'text' => ['body' => $messageBody],
+                    ]);
 
-                $response = Http::withToken($token)->timeout(15)->post($endpoint, $payload);
                 if ($response->successful()) {
                     $status = 'sent';
-                    $providerMessageId = $response->json('messages.0.id');
-                    $providerResponse = $response->body();
+                    $providerId = $response->json('messages.0.id');
                 } else {
                     $status = 'failed';
-                    $providerResponse = $response->body();
+                    $error = $response->body();
                 }
             } catch (Throwable $e) {
                 $status = 'failed';
-                $providerResponse = $e->getMessage();
+                $error = $e->getMessage();
             }
         }
 
@@ -145,9 +198,9 @@ class CommunicationService
             'template_name' => $templateName,
             'message_body' => $messageBody,
             'dedup_key' => $dedupKey,
-            'provider_message_id' => $providerMessageId,
+            'provider_message_id' => $providerId,
             'status' => $status,
-            'provider_response' => $providerResponse,
+            'error_message' => $error,
             'related_type' => $related ? get_class($related) : null,
             'related_id' => $related?->getKey(),
             'sent_at' => now(),

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Blog;
+use App\Models\BlogCategory;
 use App\Models\ConsentRecord;
 use App\Models\EmailLog;
 use App\Models\LoginActivity;
@@ -34,7 +35,8 @@ class SeoSecurityController extends Controller
         $search = trim((string) $request->query('q', ''));
 
         $pages = WebsitePage::query()
-            ->when(in_array($tab, ['core', 'service', 'immigration', 'legal_policy'], true), fn ($q) => $q->where('page_type', $tab))
+            ->when($tab === 'core', fn ($q) => $q->whereIn('page_type', ['core', 'legal_policy']))
+            ->when(in_array($tab, ['service', 'immigration', 'legal_policy'], true), fn ($q) => $q->where('page_type', $tab))
             ->when($tab === 'posts', fn ($q) => $q->whereRaw('1 = 0'))
             ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub->where('title', 'like', "%{$search}%")->orWhere('slug', 'like', "%{$search}%")))
             ->orderBy('id')
@@ -54,9 +56,11 @@ class SeoSecurityController extends Controller
         abort_unless($request->user()->hasPermission('seo.manage') || $request->user()->hasPermission('cms.manage'), 403);
         $homeStats = $page->slug === 'home' ? SiteSetting::homeStats() : [];
         $homeUnique = $page->slug === 'home' ? SiteSetting::homeUniqueSection() : [];
+        $homeInternational = $page->slug === 'home' ? SiteSetting::homeInternationalSupport() : [];
+        $homeContact = $page->slug === 'home' ? SiteSetting::homeContactSection() : [];
         $foundingPartners = in_array($page->slug, ['about', 'founder-leadership'], true) ? SiteSetting::foundingPartners() : [];
 
-        return view('admin.seo-cms-page-editor', compact('page', 'homeStats', 'homeUnique', 'foundingPartners'));
+        return view('admin.seo-cms-page-editor', compact('page', 'homeStats', 'homeUnique', 'homeInternational', 'homeContact', 'foundingPartners'));
     }
 
     public function updatePageSeo(Request $request, WebsitePage $page): RedirectResponse
@@ -104,6 +108,10 @@ class SeoSecurityController extends Controller
             'is_published' => $request->has('is_published') ? $request->boolean('is_published') : $page->is_published,
         ]);
 
+        if ($page->slug === 'home' && $request->has('home_about_heading')) {
+            SiteSetting::setValue('home_about_heading', trim((string) $request->input('home_about_heading', '')));
+        }
+
         if ($page->slug === 'home' && $request->has('home_stat_values')) {
             $values = $request->input('home_stat_values', []);
             $labels = $request->input('home_stat_labels', []);
@@ -136,6 +144,51 @@ class SeoSecurityController extends Controller
                 'subheading' => trim((string) $request->input('unique_subheading', '')),
                 'points' => $points,
             ]));
+        }
+
+        if ($page->slug === 'home' && $request->has('intl_heading')) {
+            $iNames = $request->input('intl_names', []);
+            $iCodes = $request->input('intl_codes', []);
+            $iSlugs = $request->input('intl_slugs', []);
+            $countries = [];
+            foreach ($iNames as $idx => $cName) {
+                $nameText = trim((string) $cName);
+                if ($nameText !== '') {
+                    $countries[] = [
+                        'name' => $nameText,
+                        'code' => strtolower(trim((string) ($iCodes[$idx] ?? 'in'))),
+                        'slug' => ltrim(trim((string) ($iSlugs[$idx] ?? 'immigration-services')), '/'),
+                    ];
+                }
+            }
+            SiteSetting::setValue('home_international_json', json_encode([
+                'heading' => trim((string) $request->input('intl_heading', '')),
+                'subheading' => trim((string) $request->input('intl_subheading', '')),
+                'countries' => $countries,
+            ]));
+        }
+
+        if ($page->slug === 'home' && $request->has('contact_heading')) {
+            SiteSetting::setValue('home_contact_json', json_encode([
+                'heading' => trim((string) $request->input('contact_heading', '')),
+                'description' => trim((string) $request->input('contact_description', '')),
+                'primary_btn_text' => trim((string) $request->input('contact_primary_text', '')),
+                'primary_btn_url' => trim((string) $request->input('contact_primary_url', '')),
+                'secondary_btn_text' => trim((string) $request->input('contact_secondary_text', '')),
+                'secondary_btn_url' => trim((string) $request->input('contact_secondary_url', '')),
+            ]));
+
+            foreach ([
+                'contact_firm_phone' => 'firm_phone',
+                'contact_firm_whatsapp' => 'firm_whatsapp',
+                'contact_firm_email' => 'firm_email',
+                'contact_firm_address' => 'firm_address',
+                'contact_firm_address_2' => 'firm_address_2',
+            ] as $inputKey => $settingKey) {
+                if ($request->has($inputKey)) {
+                    SiteSetting::setValue($settingKey, trim((string) $request->input($inputKey, '')));
+                }
+            }
         }
 
         if (in_array($page->slug, ['about', 'founder-leadership'], true) && $request->has('partner_names')) {
@@ -179,14 +232,16 @@ class SeoSecurityController extends Controller
     public function createBlog(Request $request): View
     {
         abort_unless($request->user()->hasPermission('cms.manage'), 403);
-        $blog = new Blog(['category' => 'Legal Updates', 'is_published' => true]);
-        return view('admin.seo-cms-post-editor', compact('blog'));
+        $categories = BlogCategory::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $blog = new Blog(['category' => $categories->first()?->name ?? 'Legal Updates', 'is_published' => true]);
+        return view('admin.seo-cms-post-editor', compact('blog', 'categories'));
     }
 
     public function editBlog(Request $request, Blog $blog): View
     {
         abort_unless($request->user()->hasPermission('cms.manage'), 403);
-        return view('admin.seo-cms-post-editor', compact('blog'));
+        $categories = BlogCategory::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        return view('admin.seo-cms-post-editor', compact('blog', 'categories'));
     }
 
     public function storeBlog(Request $request): RedirectResponse
@@ -195,7 +250,8 @@ class SeoSecurityController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'in:Legal Updates,News & Announcements,Case Studies'],
+            'slug' => ['nullable', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:150'],
             'excerpt' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
             'meta_title' => ['nullable', 'string', 'max:255'],
@@ -210,7 +266,7 @@ class SeoSecurityController extends Controller
             : null;
 
         $blog = Blog::create([
-            'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+            'slug' => Str::slug(($validated['slug'] ?? null) ?: $validated['title']) . '-' . strtolower(Str::random(4)),
             'title' => $validated['title'],
             'category' => $validated['category'],
             'excerpt' => $validated['excerpt'] ?? null,
@@ -235,7 +291,8 @@ class SeoSecurityController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'in:Legal Updates,News & Announcements,Case Studies'],
+            'slug' => ['nullable', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:150'],
             'excerpt' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
             'meta_title' => ['nullable', 'string', 'max:255'],

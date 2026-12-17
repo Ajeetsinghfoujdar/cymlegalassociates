@@ -141,7 +141,7 @@
 <section class="py-16 bg-white">
     <div class="max-w-7xl mx-auto px-4 grid md:grid-cols-2 gap-10 items-center">
         <div class="space-y-4">
-            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-navy-900">About CYM Legal Associates</h2>
+            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-navy-900">{{ \App\Models\SiteSetting::homeAboutHeading() }}</h2>
             @if(!empty($page?->body_content))
                 <div class="prose-legal text-sm sm:text-base">
                     {!! $page->safeBodyHtml() !!}
@@ -236,17 +236,24 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             @foreach($expertiseServices as $idx => $service)
-                <a href="{{ route('website.page', $service->slug) }}"
+                @php
+                    $isCatModel = $service instanceof \App\Models\ServiceCategory;
+                    $cardTitle = $isCatModel ? $service->name : $service->title;
+                    $cardDesc = $isCatModel ? $service->short_description : $service->subtitle;
+                    $cardIcon = $isCatModel ? ($service->icon_key ?: $service->slug) : $service->slug;
+                    $cardUrl = $isCatModel ? route('services.category.show', $service->slug) : route('website.page', $service->slug);
+                @endphp
+                <a href="{{ $cardUrl }}"
                    class="card-legal border-t-2 border-t-gold-500/80 hover:-translate-y-1 hover:border-gold-500 hover:shadow-lg transition-all duration-200 flex flex-col justify-between group">
                     <div>
                         <div class="flex items-start justify-between gap-2 mb-4">
                             <div class="w-12 h-12 rounded-xl bg-navy-900 text-gold-400 border border-gold-500/30 flex items-center justify-center shadow-sm group-hover:bg-gold-500 group-hover:text-navy-950 transition-colors">
-                                <x-service-icon :slug="$service->slug" />
+                                <x-service-icon :slug="$cardIcon" />
                             </div>
                             <span class="text-xs font-bold tracking-wider text-gold-600/75">{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</span>
                         </div>
-                        <h3 class="font-bold text-navy-950 text-base group-hover:text-gold-600 transition-colors">{{ $service->title }}</h3>
-                        <p class="text-sm text-zinc-600 mt-2 leading-relaxed">{{ Str::limit($service->subtitle, 100) }}</p>
+                        <h3 class="font-bold text-navy-950 text-base group-hover:text-gold-600 transition-colors">{{ $cardTitle }}</h3>
+                        <p class="text-sm text-zinc-600 mt-2 leading-relaxed">{{ Str::limit($cardDesc, 100) }}</p>
                     </div>
                     <div class="mt-5 pt-3 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-navy-900 group-hover:text-gold-600">
                         <span>Explore Service</span>
@@ -330,24 +337,19 @@
 </section>
 
 <!-- Section 5: International Support -->
+@php $intlSection = \App\Models\SiteSetting::homeInternationalSupport(); @endphp
 <section class="py-16 bg-navy-900 text-white">
     <div class="max-w-7xl mx-auto px-4">
-        <h2 class="text-2xl sm:text-3xl font-serif font-bold text-gold-400 mb-3">International Support</h2>
-        <p class="text-sm text-stone-300 mb-8 max-w-2xl">Cross-border legal documentation, NRI coordination, and compliant immigration assistance across key global jurisdictions.</p>
+        <h2 class="text-2xl sm:text-3xl font-serif font-bold text-gold-400 mb-3">{{ $intlSection['heading'] }}</h2>
+        <p class="text-sm text-stone-300 mb-8 max-w-2xl">{{ $intlSection['subheading'] }}</p>
         <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 text-center">
-            @php
-                $countryCards = [
-                    ['name' => 'India', 'slug' => 'legal-services', 'code' => 'in'],
-                    ['name' => 'Portugal', 'slug' => 'portugal-european-immigration', 'code' => 'pt'],
-                    ['name' => 'Europe', 'slug' => 'portugal-european-immigration', 'code' => 'eu'],
-                    ['name' => 'UK', 'slug' => 'uk-immigration-assistance', 'code' => 'gb'],
-                    ['name' => 'USA', 'slug' => 'usa-immigration-assistance', 'code' => 'us'],
-                    ['name' => 'Canada', 'slug' => 'canada-immigration-assistance', 'code' => 'ca'],
-                    ['name' => 'Australia', 'slug' => 'australia-immigration-assistance', 'code' => 'au'],
-                ];
-            @endphp
-            @foreach($countryCards as $item)
-                <a href="{{ route('website.page', $item['slug']) }}" class="rounded-xl bg-navy-800 border border-gold-500/30 p-4 flex flex-col items-center justify-center gap-2.5 hover:border-gold-400 transition group">
+            @foreach($intlSection['countries'] as $item)
+                @php
+                    $rawSlug = ltrim((string) ($item['slug'] ?? 'immigration-services'), '/');
+                    $countryHref = (str_starts_with($rawSlug, 'http://') || str_starts_with($rawSlug, 'https://')) ? $rawSlug : url('/' . $rawSlug);
+                    $flagCode = strtolower((string) ($item['code'] ?? ''));
+                @endphp
+                <a href="{{ $countryHref }}" class="rounded-xl bg-navy-800 border border-gold-500/30 p-4 flex flex-col items-center justify-center gap-2.5 hover:border-gold-400 transition group">
                     @if($item['code'] === 'in')
                         <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
                             <rect width="36" height="8" fill="#FF9933"/>
@@ -412,7 +414,7 @@
                             <rect x="27" width="9" height="24" fill="#FF0000"/>
                             <path d="M18,5 L19.5,9.5 L23,8.5 L21,12 L23.5,14 L19,14.5 L18.5,18.5 H17.5 L17,14.5 L12.5,14 L15,12 L13,8.5 L16.5,9.5 Z" fill="#FF0000"/>
                         </svg>
-                    @elseif($item['code'] === 'au')
+                    @elseif($flagCode === 'au')
                         <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
                             <rect width="36" height="24" fill="#00008B"/>
                             <rect width="16" height="11" fill="#012169"/>
@@ -425,6 +427,10 @@
                             <circle cx="24" cy="12" r="1" fill="#FFFFFF"/>
                             <circle cx="28" cy="16" r="1" fill="#FFFFFF"/>
                         </svg>
+                    @else
+                        <div class="w-11 h-7 rounded bg-navy-950 border border-gold-500/40 flex items-center justify-center text-[11px] font-bold uppercase text-gold-400">
+                            {{ strtoupper($flagCode ?: substr($item['name'] ?? 'GL', 0, 2)) }}
+                        </div>
                     @endif
                     <div class="text-sm font-bold text-gold-400 group-hover:text-white transition">{{ $item['name'] }}</div>
                 </a>
@@ -491,11 +497,12 @@
 </section>
 
 <!-- Section 10: Contact & Enquiry -->
+@php $homeContactSection = \App\Models\SiteSetting::homeContactSection(); @endphp
 <section class="py-16 bg-navy-950 text-white">
     <div class="max-w-5xl mx-auto px-4 text-center space-y-5">
-        <h2 class="text-2xl sm:text-3xl font-serif font-bold text-gold-400">Contact &amp; Online Enquiry</h2>
+        <h2 class="text-2xl sm:text-3xl font-serif font-bold text-gold-400">{{ $homeContactSection['heading'] }}</h2>
         <p class="text-sm text-stone-300 max-w-2xl mx-auto">
-            Submit your legal or immigration enquiry online to receive an instant Enquiry ID, email &amp; WhatsApp confirmation, and priority coordinator assignment.
+            {{ $homeContactSection['description'] }}
         </p>
         <div class="flex flex-wrap justify-center gap-4 text-sm">
             <span>Tel: {{ \App\Models\SiteSetting::firmPhone() }}</span>
@@ -516,8 +523,12 @@
             @endif
         </div>
         <div class="pt-2 flex flex-wrap justify-center gap-3">
-            <a href="{{ route('enquiry.create') }}" class="btn-gold">Submit Online Enquiry</a>
-            <a href="{{ route('advocate.register') }}" class="btn-outline-white">Advocate Registration</a>
+            @php
+                $primaryHref = str_starts_with($homeContactSection['primary_btn_url'], 'http') ? $homeContactSection['primary_btn_url'] : url('/' . ltrim($homeContactSection['primary_btn_url'], '/'));
+                $secondaryHref = str_starts_with($homeContactSection['secondary_btn_url'], 'http') ? $homeContactSection['secondary_btn_url'] : url('/' . ltrim($homeContactSection['secondary_btn_url'], '/'));
+            @endphp
+            <a href="{{ $primaryHref }}" class="btn-gold">{{ $homeContactSection['primary_btn_text'] }}</a>
+            <a href="{{ $secondaryHref }}" class="btn-outline-white">{{ $homeContactSection['secondary_btn_text'] }}</a>
         </div>
     </div>
 </section>

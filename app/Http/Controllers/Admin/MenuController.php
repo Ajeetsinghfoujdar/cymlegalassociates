@@ -10,6 +10,7 @@ use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class MenuController extends Controller
@@ -51,16 +52,22 @@ class MenuController extends Controller
         $validated = $request->validate([
             'location' => ['nullable', 'in:header,footer_col_1,footer_col_2,footer_col_3'],
             'label' => ['required', 'string', 'max:100'],
-            'url' => ['required', 'string', 'max:255'],
+            'url' => ['nullable', 'string', 'max:255'],
             'open_in_new_tab' => ['nullable', 'boolean'],
         ]);
 
         $location = $validated['location'] ?? 'header';
+        $rawUrl = trim((string) ($validated['url'] ?? ''));
+        if ($rawUrl === '') {
+            $rawUrl = $this->autoUrlFromLabel($validated['label']);
+        } elseif (! str_starts_with($rawUrl, 'http://') && ! str_starts_with($rawUrl, 'https://') && ! str_starts_with($rawUrl, '#') && ! str_starts_with($rawUrl, '/')) {
+            $rawUrl = '/' . $rawUrl;
+        }
 
         $item = MenuItem::create([
             'location' => $location,
             'label' => trim($validated['label']),
-            'url' => trim($validated['url']),
+            'url' => $rawUrl,
             'sort_order' => (int) (MenuItem::where('location', $location)->max('sort_order') ?? 0) + 1,
             'open_in_new_tab' => $request->boolean('open_in_new_tab'),
             'is_active' => true,
@@ -109,14 +116,16 @@ class MenuController extends Controller
 
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:100'],
-            'url' => ['required', 'string', 'max:255'],
+            'url' => ['nullable', 'string', 'max:255'],
             'open_in_new_tab' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
         $oldSlug = trim((string) $menuItem->url, '/');
-        $rawUrl = trim($validated['url']);
-        if ($rawUrl !== '' && ! str_starts_with($rawUrl, 'http://') && ! str_starts_with($rawUrl, 'https://') && ! str_starts_with($rawUrl, '#') && ! str_starts_with($rawUrl, '/')) {
+        $rawUrl = trim((string) ($validated['url'] ?? ''));
+        if ($rawUrl === '') {
+            $rawUrl = $this->autoUrlFromLabel($validated['label']);
+        } elseif (! str_starts_with($rawUrl, 'http://') && ! str_starts_with($rawUrl, 'https://') && ! str_starts_with($rawUrl, '#') && ! str_starts_with($rawUrl, '/')) {
             $rawUrl = '/' . $rawUrl;
         }
 
@@ -144,6 +153,13 @@ class MenuController extends Controller
 
         return redirect()->route('admin.menus.index', ['location' => $menuItem->location])
             ->with('status', "Menu item '{$menuItem->label}' updated.");
+    }
+
+    private function autoUrlFromLabel(string $label): string
+    {
+        $slug = Str::slug($label);
+
+        return ($slug === '' || $slug === 'home') ? '/' : '/' . $slug;
     }
 
     public function reorder(Request $request): RedirectResponse|JsonResponse

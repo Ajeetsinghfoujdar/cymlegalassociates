@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RbacSeeder::class,
             WebsitePageSeeder::class,
+            LegalServiceCatalogSeeder::class,
             MessageTemplateSeeder::class,
             DemoDataSeeder::class,
         ]);
