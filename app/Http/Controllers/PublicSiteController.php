@@ -7,8 +7,10 @@ use App\Models\Blog;
 use App\Models\Client;
 use App\Models\ConsentRecord;
 use App\Models\HomeSlider;
+use App\Models\MenuItem;
 use App\Models\PracticeArea;
 use App\Models\Seminar;
+use App\Models\SiteSetting;
 use App\Models\Testimonial;
 use App\Models\WebsitePage;
 use App\Services\AuditLogger;
@@ -76,22 +78,49 @@ class PublicSiteController extends Controller
         ));
     }
 
-    public function page(string $slug): View
+    public function page(string $slug): View|RedirectResponse
     {
-        $page = WebsitePage::where('slug', $slug)->where('is_published', true)->firstOrFail();
+        abort_if($slug === 'weekly-campaigns', 404);
 
+        $page = WebsitePage::where('slug', $slug)->where('is_published', true)->first();
+
+        if (! $page) {
+            $targetSlug = SiteSetting::pageSlugAliases()[$slug] ?? null;
+
+            if ($targetSlug && in_array($targetSlug, ['lawyer-network', 'register-as-an-advocate', 'online-legal-consultation', 'contact-us', 'seminars-events'], true)) {
+                return redirect('/' . $targetSlug);
+            }
+
+            if ($targetSlug) {
+                $page = WebsitePage::where('slug', $targetSlug)->where('is_published', true)->first();
+            }
+
+            if (! $page) {
+                $menuItem = MenuItem::where('url', '/' . $slug)->first();
+                if ($menuItem) {
+                    $labelSlug = \Illuminate\Support\Str::slug($menuItem->label);
+                    $page = WebsitePage::where('is_published', true)
+                        ->where(fn ($q) => $q->where('slug', $labelSlug)->orWhere('title', 'like', '%' . $menuItem->label . '%'))
+                        ->first();
+                }
+            }
+        }
+
+        abort_if(! $page, 404);
+
+        $resolvedSlug = $page->slug;
         $extra = [];
-        if ($slug === 'legal-team' || $slug === 'founder-leadership') {
+        if ($resolvedSlug === 'legal-team' || $resolvedSlug === 'founder-leadership') {
             $extra['advocates'] = Advocate::where('status', 'approved')->orderByDesc('years_of_experience')->get();
         }
-        if ($slug === 'our-expertise' || $slug === 'legal-services' || $slug === 'immigration-services') {
+        if ($resolvedSlug === 'our-expertise' || $resolvedSlug === 'legal-services' || $resolvedSlug === 'immigration-services') {
             $extra['servicePages'] = WebsitePage::whereIn('page_type', ['service', 'immigration'])->where('is_published', true)->get();
         }
-        if ($slug === 'success-stories') {
+        if ($resolvedSlug === 'success-stories') {
             $extra['stories'] = Testimonial::where('is_published', true)->where('client_consent_given', true)->latest()->get();
         }
-        if ($slug === 'blog-legal-updates' || $slug === 'news-announcements') {
-            $category = $slug === 'news-announcements' ? 'News & Announcements' : null;
+        if ($resolvedSlug === 'blog-legal-updates' || $resolvedSlug === 'news-announcements') {
+            $category = $resolvedSlug === 'news-announcements' ? 'News & Announcements' : null;
             $extra['posts'] = Blog::where('is_published', true)
                 ->when($category, fn ($q) => $q->where('category', $category))
                 ->latest('published_at')
@@ -116,7 +145,11 @@ class PublicSiteController extends Controller
         $advocates = Advocate::query()
             ->where('status', 'approved')
             ->where('is_public_in_directory', true)
-            ->when($request->filled('state'), fn ($q) => $q->where('state', 'like', '%' . $request->input('state') . '%'))
+            ->when($request->filled('country'), fn ($q) => $q->where('country', 'like', '%' . $request->input('country') . '%'))
+            ->when($request->filled('state'), fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('state', 'like', '%' . $request->input('state') . '%')
+                ->orWhere('country', 'like', '%' . $request->input('state') . '%')
+                ->orWhere('jurisdictions', 'like', '%' . $request->input('state') . '%')))
             ->when($request->filled('city'), fn ($q) => $q->where('city', 'like', '%' . $request->input('city') . '%'))
             ->when($request->filled('expertise'), fn ($q) => $q->where('primary_practice_area', $request->input('expertise')))
             ->when($request->filled('min_experience'), fn ($q) => $q->where('years_of_experience', '>=', (int) $request->input('min_experience')))

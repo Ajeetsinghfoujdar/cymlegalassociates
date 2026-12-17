@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\EmailLog;
 use App\Models\MessageTemplate;
+use App\Models\SiteSetting;
 use App\Models\WhatsappLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Http;
@@ -60,7 +61,16 @@ class CommunicationService
         $error = null;
 
         try {
-            Mail::raw($body, function ($message) use ($toEmail, $recipientName, $subject) {
+            $fromAddress = config('mail.from.address');
+            if (! is_string($fromAddress) || trim($fromAddress) === '' || $fromAddress === 'hello@example.com') {
+                $fromAddress = SiteSetting::firmEmail();
+            }
+            $fromName = config('cyd.name', 'CYM Legal Associates');
+
+            Mail::raw($body, function ($message) use ($toEmail, $recipientName, $subject, $fromAddress, $fromName) {
+                if (is_string($fromAddress) && trim($fromAddress) !== '') {
+                    $message->from(trim($fromAddress), $fromName);
+                }
                 $message->to($toEmail, $recipientName)->subject($subject);
             });
         } catch (Throwable $e) {

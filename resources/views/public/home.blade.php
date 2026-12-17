@@ -306,11 +306,15 @@
                         <div>
                             <h3 class="font-bold text-navy-900">{{ $member->full_name }}</h3>
                             <p class="text-sm font-semibold text-gold-600">{{ $member->designation }}</p>
-                            <p class="text-xs text-zinc-500">{{ $member->city }}, {{ $member->state }}</p>
+                            <p class="text-xs text-zinc-500">{{ $member->city }}@if($member->state || $member->country), {{ $member->state ?: $member->country }}@endif</p>
                         </div>
                     </div>
                     <div class="text-sm text-zinc-700 space-y-1 border-t border-stone-100 pt-3">
-                        <div><strong>Qualifications:</strong> {{ $member->educational_qualification }}</div>
+                        @if($member->educational_qualification)
+                            <div><strong>Qualifications:</strong> {{ $member->educational_qualification }}</div>
+                        @elseif($member->specialisation)
+                            <div><strong>Specialisation:</strong> {{ $member->specialisation }}</div>
+                        @endif
                         <div><strong>Bar Council:</strong> {{ $member->bar_council_enrollment_number }} ({{ $member->state_bar_council }})</div>
                         <div><strong>Practice Areas:</strong> {{ $member->primary_practice_area }}</div>
                         <div><strong>Experience:</strong> {{ $member->years_of_experience }} Years</div>

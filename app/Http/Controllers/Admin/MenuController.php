@@ -114,12 +114,31 @@ class MenuController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $oldSlug = trim((string) $menuItem->url, '/');
+        $rawUrl = trim($validated['url']);
+        if ($rawUrl !== '' && ! str_starts_with($rawUrl, 'http://') && ! str_starts_with($rawUrl, 'https://') && ! str_starts_with($rawUrl, '#') && ! str_starts_with($rawUrl, '/')) {
+            $rawUrl = '/' . $rawUrl;
+        }
+
         $menuItem->update([
             'label' => trim($validated['label']),
-            'url' => trim($validated['url']),
+            'url' => $rawUrl,
             'open_in_new_tab' => $request->boolean('open_in_new_tab'),
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $menuItem->is_active,
         ]);
+
+        $newSlug = trim($rawUrl, '/');
+        if ($oldSlug !== '' && $newSlug !== '' && $oldSlug !== $newSlug && preg_match('/^[A-Za-z0-9\-]+$/', $newSlug)) {
+            $dedicatedRoutes = ['lawyer-network', 'register-as-an-advocate', 'online-legal-consultation', 'contact-us', 'seminars-events'];
+            $aliases = SiteSetting::pageSlugAliases();
+            $targetSlug = WebsitePage::where('slug', $oldSlug)->value('slug')
+                ?? ($aliases[$oldSlug] ?? null)
+                ?? (in_array($oldSlug, $dedicatedRoutes, true) ? $oldSlug : null);
+
+            if ($targetSlug) {
+                SiteSetting::registerPageSlugAlias($newSlug, $targetSlug);
+            }
+        }
 
         AuditLogger::log('menu_item_updated', MenuItem::class, $menuItem->id, "Updated menu item '{$menuItem->label}'");
 

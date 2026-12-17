@@ -179,7 +179,7 @@ Route::middleware(['auth', 'role:super_admin,administrator,founder_management,se
         Route::get('/backup', [SeoSecurityController::class, 'exportBackup'])->name('backup.export');
     });
 
-// All remaining SEO website pages (37-page specification)
+// All remaining SEO website pages (37-page specification & custom menu slug aliases)
 Route::get('/{slug}', [PublicSiteController::class, 'page'])
-    ->where('slug', 'about|founder-leadership|legal-team|our-expertise|legal-services|family-law|criminal-law|civil-law|property-revenue-matters|fraud-financial-disputes|nri-legal-services|legal-documentation|notary-attestation-assistance|affidavit-certificate-assistance|passport-police-clearance-assistance|immigration-services|portugal-european-immigration|uk-immigration-assistance|usa-immigration-assistance|canada-immigration-assistance|australia-immigration-assistance|success-stories|blog-legal-updates|news-announcements|faq|privacy-policy|terms-conditions|disclaimer')
+    ->where('slug', '[A-Za-z0-9\-]+')
     ->name('website.page');

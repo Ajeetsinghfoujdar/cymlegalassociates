@@ -37,9 +37,9 @@
             @foreach($advocates as $adv)
                 <tr>
                     <td class="py-2 font-semibold">{{ $adv->registration_number }}</td>
-                    <td>{{ $adv->full_name }}<div class="text-slate-500">{{ $adv->email }}</div></td>
+                    <td>{{ $adv->full_name }}<div class="text-slate-500">{{ $adv->designation }} • {{ $adv->email }}</div></td>
                     <td>{{ $adv->bar_council_enrollment_number }}<div class="text-slate-500">{{ $adv->state_bar_council }}</div></td>
-                    <td>{{ $adv->city }}, {{ $adv->state }}</td>
+                    <td>{{ $adv->city }}, {{ $adv->country ?: $adv->state }}</td>
                     <td>{{ $adv->primary_practice_area }} ({{ $adv->years_of_experience }} yrs)</td>
                     <td><span class="uppercase font-semibold">{{ $adv->status }}</span></td>
                     <td><a href="{{ route('admin.lawyers.show', $adv) }}" class="btn-navy !py-1 !px-2 !text-xs">Verify / Review</a></td>

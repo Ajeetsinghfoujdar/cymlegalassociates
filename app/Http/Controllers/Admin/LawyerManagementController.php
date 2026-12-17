@@ -25,7 +25,9 @@ class LawyerManagementController extends Controller
         abort_unless($request->user()->hasPermission('lawyers.manage'), 403);
 
         $advocates = Advocate::query()
-            ->when($request->filled('state'), fn ($q) => $q->where('state', 'like', '%' . $request->input('state') . '%'))
+            ->when($request->filled('state'), fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('state', 'like', '%' . $request->input('state') . '%')
+                ->orWhere('country', 'like', '%' . $request->input('state') . '%')))
             ->when($request->filled('city'), fn ($q) => $q->where('city', 'like', '%' . $request->input('city') . '%'))
             ->when($request->filled('expertise'), fn ($q) => $q->where('primary_practice_area', $request->input('expertise')))
             ->when($request->filled('min_experience'), fn ($q) => $q->where('years_of_experience', '>=', (int) $request->input('min_experience')))
@@ -53,20 +55,29 @@ class LawyerManagementController extends Controller
             'full_name' => ['required', 'string', 'max:255'],
             'designation' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:advocates,email,' . $advocate->id],
-            'whatsapp_number' => ['required', 'string', 'max:30'],
+            'whatsapp_number' => ['required', 'string', 'max:35'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
             'alternative_contact_number' => ['nullable', 'string', 'max:30'],
-            'educational_qualification' => ['required', 'string', 'max:255'],
-            'law_degree' => ['required', 'string', 'max:100'],
-            'university_name' => ['required', 'string', 'max:255'],
-            'graduation_year' => ['required', 'integer', 'min:1950', 'max:' . date('Y')],
-            'bar_council_enrollment_number' => ['required', 'string', 'max:100'],
+            'educational_qualification' => ['nullable', 'string', 'max:255'],
+            'law_degree' => ['nullable', 'string', 'max:100'],
+            'university_name' => ['nullable', 'string', 'max:255'],
+            'graduation_year' => ['nullable', 'integer', 'min:1950', 'max:' . date('Y')],
+            'enrolment_year' => ['nullable', 'integer', 'min:1950', 'max:' . date('Y')],
+            'bar_council_enrollment_number' => ['required', 'string', 'max:120'],
             'state_bar_council' => ['required', 'string', 'max:255'],
-            'state' => ['required', 'string', 'max:120'],
+            'country' => ['nullable', 'string', 'max:120'],
+            'state' => ['nullable', 'string', 'max:120'],
             'city' => ['required', 'string', 'max:120'],
-            'professional_address' => ['required', 'string', 'max:1000'],
+            'professional_address' => ['nullable', 'string', 'max:1000'],
             'years_of_experience' => ['required', 'integer', 'min:0', 'max:70'],
             'primary_practice_area' => ['required', 'string', 'max:255'],
+            'sub_practice_area' => ['nullable', 'string', 'max:255'],
+            'specialisation' => ['nullable', 'string', 'max:255'],
+            'jurisdictions' => ['nullable', 'string', 'max:500'],
             'languages_known' => ['required', 'string', 'max:255'],
+            'firm_name' => ['nullable', 'string', 'max:255'],
+            'website_url' => ['nullable', 'url', 'max:255'],
+            'linkedin_url' => ['nullable', 'url', 'max:255'],
             'previous_experience' => ['nullable', 'string', 'max:3000'],
             'professional_profile' => ['nullable', 'string', 'max:3000'],
             'status' => ['required', 'in:pending,approved,rejected,needs_info'],
@@ -84,24 +95,35 @@ class LawyerManagementController extends Controller
             $photoPath = $request->file('profile_photo')->store('advocates', 'public');
         }
 
+        $enrolmentYear = $validated['enrolment_year'] ?? $validated['graduation_year'] ?? $advocate->enrolment_year ?? $advocate->graduation_year;
+
         $advocate->update([
             'full_name' => $validated['full_name'],
             'designation' => $validated['designation'] ?? $advocate->designation,
             'email' => $validated['email'],
             'whatsapp_number' => $validated['whatsapp_number'],
+            'date_of_birth' => $validated['date_of_birth'] ?? $advocate->date_of_birth,
             'alternative_contact_number' => $validated['alternative_contact_number'] ?? null,
-            'educational_qualification' => $validated['educational_qualification'],
-            'law_degree' => $validated['law_degree'],
-            'university_name' => $validated['university_name'],
-            'graduation_year' => $validated['graduation_year'],
+            'educational_qualification' => $validated['educational_qualification'] ?? ($advocate->educational_qualification ?? ''),
+            'law_degree' => $validated['law_degree'] ?? ($advocate->law_degree ?? ''),
+            'university_name' => $validated['university_name'] ?? ($advocate->university_name ?? ''),
+            'graduation_year' => $enrolmentYear,
+            'enrolment_year' => $enrolmentYear,
             'bar_council_enrollment_number' => $validated['bar_council_enrollment_number'],
             'state_bar_council' => $validated['state_bar_council'],
-            'state' => $validated['state'],
+            'country' => $validated['country'] ?? ($advocate->country ?: 'India'),
+            'state' => $validated['state'] ?? ($advocate->state ?? ''),
             'city' => $validated['city'],
-            'professional_address' => $validated['professional_address'],
+            'professional_address' => $validated['professional_address'] ?? ($advocate->professional_address ?? ''),
             'years_of_experience' => $validated['years_of_experience'],
             'primary_practice_area' => $validated['primary_practice_area'],
+            'sub_practice_area' => $validated['sub_practice_area'] ?? null,
+            'specialisation' => $validated['specialisation'] ?? null,
+            'jurisdictions' => $validated['jurisdictions'] ?? null,
             'languages_known' => $validated['languages_known'],
+            'firm_name' => $validated['firm_name'] ?? null,
+            'website_url' => $validated['website_url'] ?? null,
+            'linkedin_url' => $validated['linkedin_url'] ?? null,
             'previous_experience' => $validated['previous_experience'] ?? $advocate->previous_experience,
             'professional_profile' => $validated['professional_profile'] ?? null,
             'status' => $validated['status'],

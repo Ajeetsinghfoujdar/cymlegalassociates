@@ -27,20 +27,35 @@
                     <input type="text" name="full_name" value="{{ old('full_name', $advocate->full_name) }}" required class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">Designation</label>
-                    <input type="text" name="designation" value="{{ old('designation', $advocate->designation) }}" placeholder="e.g. Senior Advocate" class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">Professional Title *</label>
+                    <select name="designation" class="input-legal">
+                        @foreach(['Lawyer', 'Consultant', 'Advocate', 'Solicitor', 'Attorney', 'Barrister'] as $tOpt)
+                            <option value="{{ $tOpt }}" {{ old('designation', $advocate->designation) === $tOpt ? 'selected' : '' }}>{{ $tOpt }}</option>
+                        @endforeach
+                        @if($advocate->designation && !in_array($advocate->designation, ['Lawyer', 'Consultant', 'Advocate', 'Solicitor', 'Attorney', 'Barrister'], true))
+                            <option value="{{ $advocate->designation }}" selected>{{ $advocate->designation }}</option>
+                        @endif
+                    </select>
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">Email *</label>
+                    <label class="text-xs font-semibold text-zinc-600">Professional Email *</label>
                     <input type="email" name="email" value="{{ old('email', $advocate->email) }}" required class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">WhatsApp Number *</label>
+                    <label class="text-xs font-semibold text-zinc-600">Mobile Number (with Country Code) *</label>
                     <input type="text" name="whatsapp_number" value="{{ old('whatsapp_number', $advocate->whatsapp_number) }}" required class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">Alternative Phone</label>
-                    <input type="text" name="alternative_contact_number" value="{{ old('alternative_contact_number', $advocate->alternative_contact_number) }}" class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">Date of Birth</label>
+                    <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $advocate->date_of_birth?->format('Y-m-d')) }}" max="{{ date('Y-m-d') }}" class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Country *</label>
+                    <input type="text" name="country" value="{{ old('country', $advocate->country ?: 'India') }}" required class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">City *</label>
+                    <input type="text" name="city" value="{{ old('city', $advocate->city) }}" required class="input-legal">
                 </div>
                 <div>
                     <label class="text-xs font-semibold text-zinc-600">Status *</label>
@@ -51,48 +66,56 @@
                     </select>
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">Educational Qualification *</label>
-                    <input type="text" name="educational_qualification" value="{{ old('educational_qualification', $advocate->educational_qualification) }}" required class="input-legal">
-                </div>
-                <div>
-                    <label class="text-xs font-semibold text-zinc-600">Law Degree *</label>
-                    <input type="text" name="law_degree" value="{{ old('law_degree', $advocate->law_degree) }}" required class="input-legal">
-                </div>
-                <div>
-                    <label class="text-xs font-semibold text-zinc-600">University *</label>
-                    <input type="text" name="university_name" value="{{ old('university_name', $advocate->university_name) }}" required class="input-legal">
-                </div>
-                <div>
-                    <label class="text-xs font-semibold text-zinc-600">Graduation Year *</label>
-                    <input type="number" name="graduation_year" value="{{ old('graduation_year', $advocate->graduation_year) }}" required class="input-legal">
-                </div>
-                <div>
-                    <label class="text-xs font-semibold text-zinc-600">Bar Enrollment Number *</label>
-                    <input type="text" name="bar_council_enrollment_number" value="{{ old('bar_council_enrollment_number', $advocate->bar_council_enrollment_number) }}" required class="input-legal">
-                </div>
-                <div>
-                    <label class="text-xs font-semibold text-zinc-600">State Bar Council *</label>
+                    <label class="text-xs font-semibold text-zinc-600">Bar Council / Association Name *</label>
                     <input type="text" name="state_bar_council" value="{{ old('state_bar_council', $advocate->state_bar_council) }}" required class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">State *</label>
-                    <input type="text" name="state" value="{{ old('state', $advocate->state) }}" required class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">Bar Registration / Licence No. *</label>
+                    <input type="text" name="bar_council_enrollment_number" value="{{ old('bar_council_enrollment_number', $advocate->bar_council_enrollment_number) }}" required class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">City *</label>
-                    <input type="text" name="city" value="{{ old('city', $advocate->city) }}" required class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">Year of Enrolment</label>
+                    <input type="number" name="enrolment_year" value="{{ old('enrolment_year', $advocate->enrolment_year ?: $advocate->graduation_year) }}" class="input-legal">
                 </div>
                 <div>
                     <label class="text-xs font-semibold text-zinc-600">Years of Experience *</label>
                     <input type="number" name="years_of_experience" value="{{ old('years_of_experience', $advocate->years_of_experience) }}" required class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">Primary Practice Area *</label>
+                    <label class="text-xs font-semibold text-zinc-600">Main Practice Area *</label>
                     <select name="primary_practice_area" required class="input-legal">
                         @foreach(config('cyd.advocate_practice_areas') as $area)
                             <option value="{{ $area }}" {{ old('primary_practice_area', $advocate->primary_practice_area) === $area ? 'selected' : '' }}>{{ $area }}</option>
                         @endforeach
                     </select>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Sub Practice Area</label>
+                    <input type="text" name="sub_practice_area" value="{{ old('sub_practice_area', $advocate->sub_practice_area) }}" class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Specialisation</label>
+                    <input type="text" name="specialisation" value="{{ old('specialisation', $advocate->specialisation) }}" class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Countries / Jurisdictions of Practice</label>
+                    <input type="text" name="jurisdictions" value="{{ old('jurisdictions', $advocate->jurisdictions) }}" class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Law Firm / Organisation</label>
+                    <input type="text" name="firm_name" value="{{ old('firm_name', $advocate->firm_name) }}" class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Professional Website</label>
+                    <input type="url" name="website_url" value="{{ old('website_url', $advocate->website_url) }}" class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">LinkedIn Profile</label>
+                    <input type="url" name="linkedin_url" value="{{ old('linkedin_url', $advocate->linkedin_url) }}" class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">State (Optional)</label>
+                    <input type="text" name="state" value="{{ old('state', $advocate->state) }}" class="input-legal">
                 </div>
             </div>
 
@@ -102,8 +125,8 @@
             </div>
 
             <div>
-                <label class="text-xs font-semibold text-zinc-600">Professional Address *</label>
-                <textarea name="professional_address" rows="2" required class="input-legal">{{ old('professional_address', $advocate->professional_address) }}</textarea>
+                <label class="text-xs font-semibold text-zinc-600">Office Address (Optional)</label>
+                <textarea name="professional_address" rows="2" class="input-legal">{{ old('professional_address', $advocate->professional_address) }}</textarea>
             </div>
 
             <div>

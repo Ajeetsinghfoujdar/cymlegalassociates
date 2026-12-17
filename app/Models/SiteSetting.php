@@ -296,4 +296,45 @@ class SiteSetting extends Model
             'points' => ! empty($decoded['points']) && is_array($decoded['points']) ? $decoded['points'] : $defaults['points'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function pageSlugAliases(): array
+    {
+        $defaults = [
+            'legal-expertise' => 'legal-services',
+            'about-us' => 'about',
+            'immigration' => 'immigration-services',
+            'seminars' => 'seminars-events',
+            'blog' => 'blog-legal-updates',
+            'contact' => 'contact-us',
+        ];
+
+        $raw = static::getValue('page_slug_aliases_json');
+        if (! $raw) {
+            return $defaults;
+        }
+
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded)) {
+            return $defaults;
+        }
+
+        return array_merge($defaults, array_filter($decoded, 'is_string'));
+    }
+
+    public static function registerPageSlugAlias(string $newSlug, string $targetSlug): void
+    {
+        $newSlug = trim($newSlug, '/');
+        $targetSlug = trim($targetSlug, '/');
+
+        if ($newSlug === '' || $targetSlug === '' || $newSlug === $targetSlug) {
+            return;
+        }
+
+        $aliases = static::pageSlugAliases();
+        $aliases[$newSlug] = $targetSlug;
+        static::setValue('page_slug_aliases_json', json_encode($aliases));
+    }
 }

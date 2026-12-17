@@ -21,7 +21,7 @@
         </div>
     @endif
     <form method="GET" action="{{ route('lawyer.network') }}" class="card-legal grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <input type="text" name="state" value="{{ request('state') }}" placeholder="State (e.g. Gujarat)" class="input-legal">
+        <input type="text" name="state" value="{{ request('state') }}" placeholder="Country or State (e.g. India)" class="input-legal">
         <input type="text" name="city" value="{{ request('city') }}" placeholder="City (e.g. Ahmedabad)" class="input-legal">
         <select name="expertise" class="input-legal">
             <option value="">All Practice Areas</option>
@@ -37,13 +37,25 @@
         @forelse($advocates as $advocate)
             <div class="card-legal space-y-2">
                 <div class="flex items-center justify-between">
-                    <span class="text-sm font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Verified Advocate</span>
+                    <span class="text-sm font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Verified {{ $advocate->designation ?: 'Advocate' }}</span>
                     <span class="text-sm text-slate-500">{{ $advocate->years_of_experience }} yrs exp</span>
                 </div>
                 <h2 class="font-bold text-navy-900 text-lg">{{ $advocate->full_name }}</h2>
-                <div class="text-sm font-semibold text-gold-600">{{ $advocate->primary_practice_area }}</div>
-                <div class="text-sm text-slate-600">{{ $advocate->city }}, {{ $advocate->state }}</div>
-                <div class="text-sm text-slate-600">Qualification: {{ $advocate->educational_qualification }}</div>
+                <div class="text-sm font-semibold text-gold-600">
+                    {{ $advocate->primary_practice_area }}
+                    @if($advocate->sub_practice_area)
+                        <span class="text-slate-500 font-normal">• {{ $advocate->sub_practice_area }}</span>
+                    @endif
+                </div>
+                <div class="text-sm text-slate-600">{{ $advocate->city }}@if($advocate->state || $advocate->country), {{ $advocate->state ?: $advocate->country }}@endif</div>
+                @if($advocate->specialisation)
+                    <div class="text-sm text-slate-600">Specialisation: {{ $advocate->specialisation }}</div>
+                @elseif($advocate->educational_qualification)
+                    <div class="text-sm text-slate-600">Qualification: {{ $advocate->educational_qualification }}</div>
+                @endif
+                @if($advocate->jurisdictions)
+                    <div class="text-sm text-slate-600">Jurisdictions: {{ $advocate->jurisdictions }}</div>
+                @endif
                 <div class="text-sm text-slate-600">Languages: {{ $advocate->languages_known }}</div>
                 @if($advocate->show_contact_in_directory)
                     <div class="text-sm text-navy-900 pt-2 border-t border-slate-100">{{ $advocate->email }}</div>

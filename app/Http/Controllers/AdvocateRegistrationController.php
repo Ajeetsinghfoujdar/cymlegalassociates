@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Advocate;
-use App\Models\AdvocateDocument;
-use App\Models\AdvocateQualification;
 use App\Models\User;
 use App\Models\WebsitePage;
 use App\Notifications\SystemAlertNotification;
@@ -18,12 +16,22 @@ use Illuminate\View\View;
 
 class AdvocateRegistrationController extends Controller
 {
+    public const PROFESSIONAL_TITLES = [
+        'Lawyer',
+        'Consultant',
+        'Advocate',
+        'Solicitor',
+        'Attorney',
+        'Barrister',
+    ];
+
     public function create(): View
     {
         $page = WebsitePage::where('slug', 'register-as-an-advocate')->first();
 
         return view('public.advocate-register', [
             'page' => $page,
+            'professionalTitles' => self::PROFESSIONAL_TITLES,
             'practiceAreas' => config('cyd.advocate_practice_areas'),
             'collaborationTypes' => config('cyd.advocate_collaboration_types'),
         ]);
@@ -31,114 +39,100 @@ class AdvocateRegistrationController extends Controller
 
     public function store(Request $request, CommunicationService $comms): RedirectResponse
     {
+        // Normalize optional URL inputs if the protocol was omitted
+        foreach (['website_url', 'linkedin_url'] as $urlField) {
+            $raw = trim((string) $request->input($urlField, ''));
+            if ($raw !== '' && ! preg_match('#^https?://#i', $raw)) {
+                $request->merge([$urlField => 'https://' . $raw]);
+            }
+        }
+
         $validated = $request->validate([
+            // Section 1 – Personal Information
             'full_name' => ['required', 'string', 'max:255'],
-            'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'email' => ['required', 'email', 'unique:advocates,email'],
-            'whatsapp_number' => ['required', 'string', 'max:30'],
-            'alternative_contact_number' => ['nullable', 'string', 'max:30'],
-            'gender' => ['nullable', 'string', 'max:30'],
-            'date_of_birth' => ['nullable', 'date'],
-            'educational_qualification' => ['required', 'string', 'max:255'],
-            'law_degree' => ['required', 'string', 'max:100'],
-            'university_name' => ['required', 'string', 'max:255'],
-            'graduation_year' => ['required', 'integer', 'min:1950', 'max:' . date('Y')],
-            'bar_council_enrollment_number' => ['required', 'string', 'max:120'],
-            'state_bar_council' => ['required', 'string', 'max:255'],
-            'state' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:255', 'unique:advocates,email'],
+            'whatsapp_number' => ['required', 'string', 'max:35'],
+            'date_of_birth' => ['required', 'date', 'before:today'],
+            'country' => ['required', 'string', 'max:120'],
             'city' => ['required', 'string', 'max:120'],
-            'professional_address' => ['required', 'string', 'max:1000'],
+            'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+
+            // Section 2 – Professional Information
+            'designation' => ['required', 'in:' . implode(',', self::PROFESSIONAL_TITLES)],
+            'state_bar_council' => ['required', 'string', 'max:255'],
+            'bar_council_enrollment_number' => ['required', 'string', 'max:120'],
+            'enrolment_year' => ['required', 'integer', 'min:1950', 'max:' . date('Y')],
             'years_of_experience' => ['required', 'integer', 'min:0', 'max:70'],
+
+            // Section 3 – Legal Expertise
             'primary_practice_area' => ['required', 'string', 'max:150'],
-            'secondary_practice_areas' => ['nullable', 'array'],
-            'secondary_practice_areas.*' => ['string', 'max:150'],
+            'sub_practice_area' => ['required', 'string', 'max:255'],
+            'specialisation' => ['required', 'string', 'max:255'],
+            'jurisdictions' => ['required', 'string', 'max:500'],
             'languages_known' => ['required', 'string', 'max:255'],
-            'previous_experience' => ['required', 'string', 'max:3000'],
-            'cv_document' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
-            'bar_council_certificate' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'supporting_documents' => ['nullable', 'array'],
-            'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:5120'],
+
+            // Section 4 – Professional Profile
+            'firm_name' => ['nullable', 'string', 'max:255'],
+            'website_url' => ['nullable', 'url', 'max:255'],
+            'linkedin_url' => ['nullable', 'url', 'max:255'],
             'collaboration_types' => ['required', 'array', 'min:1'],
             'collaboration_types.*' => ['string', 'max:150'],
+
+            // Section 5 – Declaration
+            'confirmed_accurate' => ['accepted'],
+            'confirmed_authorised' => ['accepted'],
+            'agreed_terms' => ['accepted'],
+        ], [
+            'confirmed_accurate.accepted' => 'Please confirm that the information provided is accurate.',
+            'confirmed_authorised.accepted' => 'Please confirm that you are authorised to practise law in your stated jurisdiction.',
+            'agreed_terms.accepted' => 'Please agree to the Terms & Conditions and Privacy Policy.',
         ]);
 
         $advocate = DB::transaction(function () use ($request, $validated) {
             $regNo = 'CYM-ADV-' . date('Y') . '-' . str_pad((string) (Advocate::max('id') + 1), 4, '0', STR_PAD_LEFT);
             $photoPath = $request->file('profile_photo')->store('advocates/photos', 'public');
 
-            $advocate = Advocate::create([
+            return Advocate::create([
                 'registration_number' => $regNo,
                 'full_name' => $validated['full_name'],
-                'designation' => 'Advocate',
-                'profile_photo_path' => $photoPath,
                 'email' => $validated['email'],
                 'whatsapp_number' => $validated['whatsapp_number'],
-                'alternative_contact_number' => $validated['alternative_contact_number'] ?? null,
-                'gender' => $validated['gender'] ?? null,
-                'date_of_birth' => $validated['date_of_birth'] ?? null,
-                'educational_qualification' => $validated['educational_qualification'],
-                'law_degree' => $validated['law_degree'],
-                'university_name' => $validated['university_name'],
-                'graduation_year' => $validated['graduation_year'],
-                'bar_council_enrollment_number' => $validated['bar_council_enrollment_number'],
-                'state_bar_council' => $validated['state_bar_council'],
-                'state' => $validated['state'],
+                'date_of_birth' => $validated['date_of_birth'],
+                'country' => $validated['country'],
+                'state' => '',
                 'city' => $validated['city'],
-                'professional_address' => $validated['professional_address'],
-                'years_of_experience' => $validated['years_of_experience'],
+                'designation' => $validated['designation'],
+                'state_bar_council' => $validated['state_bar_council'],
+                'bar_council_enrollment_number' => $validated['bar_council_enrollment_number'],
+                'enrolment_year' => (int) $validated['enrolment_year'],
+                'graduation_year' => (int) $validated['enrolment_year'],
+                'years_of_experience' => (int) $validated['years_of_experience'],
+                'educational_qualification' => '',
+                'law_degree' => '',
+                'university_name' => '',
+                'professional_address' => '',
                 'primary_practice_area' => $validated['primary_practice_area'],
-                'secondary_practice_areas' => $validated['secondary_practice_areas'] ?? [],
+                'sub_practice_area' => $validated['sub_practice_area'],
+                'specialisation' => $validated['specialisation'],
+                'jurisdictions' => $validated['jurisdictions'],
                 'languages_known' => $validated['languages_known'],
-                'previous_experience' => $validated['previous_experience'],
+                'firm_name' => $validated['firm_name'] ?? null,
+                'website_url' => $validated['website_url'] ?? null,
+                'linkedin_url' => $validated['linkedin_url'] ?? null,
+                'profile_photo_path' => $photoPath,
                 'collaboration_types' => $validated['collaboration_types'],
+                'confirmed_accurate' => true,
+                'confirmed_authorised' => true,
+                'agreed_terms' => true,
                 'status' => 'pending',
             ]);
-
-            AdvocateQualification::create([
-                'advocate_id' => $advocate->id,
-                'degree_name' => $validated['law_degree'],
-                'institution' => $validated['university_name'],
-                'year_completed' => $validated['graduation_year'],
-                'specialization' => $validated['primary_practice_area'],
-            ]);
-
-            foreach ([
-                'cv' => $request->file('cv_document'),
-                'bar_council_certificate' => $request->file('bar_council_certificate'),
-            ] as $type => $file) {
-                $path = $file->store("advocates/documents/{$advocate->id}", 'private');
-                AdvocateDocument::create([
-                    'advocate_id' => $advocate->id,
-                    'document_type' => $type,
-                    'original_name' => $file->getClientOriginalName(),
-                    'file_path' => $path,
-                    'mime_type' => $file->getClientMimeType(),
-                    'file_size' => $file->getSize(),
-                ]);
-            }
-
-            if ($request->hasFile('supporting_documents')) {
-                foreach ($request->file('supporting_documents') as $sup) {
-                    $path = $sup->store("advocates/documents/{$advocate->id}", 'private');
-                    AdvocateDocument::create([
-                        'advocate_id' => $advocate->id,
-                        'document_type' => 'supporting_document',
-                        'original_name' => $sup->getClientOriginalName(),
-                        'file_path' => $path,
-                        'mime_type' => $sup->getClientMimeType(),
-                        'file_size' => $sup->getSize(),
-                    ]);
-                }
-            }
-
-            return $advocate;
         });
 
         // Notify admins
         $admins = User::whereHas('roles', fn ($q) => $q->whereIn('slug', ['super_admin', 'administrator']))->get();
         Notification::send($admins, new SystemAlertNotification(
             'New Advocate Registration',
-            "{$advocate->full_name} ({$advocate->registration_number}) registered from {$advocate->city}, {$advocate->state}.",
+            "{$advocate->full_name} ({$advocate->registration_number}) registered from {$advocate->city}, {$advocate->country}.",
             route('admin.lawyers.index')
         ));
 
@@ -170,6 +164,6 @@ class AdvocateRegistrationController extends Controller
 
         return redirect()
             ->route('advocate.register')
-            ->with('status', "Registration submitted! Your Registration Number is {$advocate->registration_number}. Our verification team will review your documents.");
+            ->with('status', "Registration submitted! Your Registration Number is {$advocate->registration_number}. Our verification team will review your application.");
     }
 }

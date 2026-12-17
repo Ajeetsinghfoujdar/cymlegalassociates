@@ -95,34 +95,60 @@ class CydPlatformTest extends TestCase
     public function test_advocate_registration_and_admin_verification_workflow(): void
     {
         Storage::fake('public');
-        Storage::fake('private');
+
+        $this->get(route('advocate.register'))
+            ->assertOk()
+            ->assertSee('Section 1 – Personal Information')
+            ->assertSee('Date of Birth')
+            ->assertSee('Profile Photo')
+            ->assertSee('Section 2 – Professional Information')
+            ->assertSee('Section 3 – Legal Expertise')
+            ->assertSee('Section 4 – Professional Profile')
+            ->assertSee('Section 5 – Declaration')
+            ->assertDontSee('CV / Resume Upload')
+            ->assertDontSee('University Name');
 
         $this->post(route('advocate.register.store'), [
+            // Section 1 – Personal Information
             'full_name' => 'Adv. Priya Mehta',
-            'profile_photo' => UploadedFile::fake()->image('priya.jpg'),
             'email' => 'priya.adv@example.com',
-            'whatsapp_number' => '+919898989898',
-            'educational_qualification' => 'B.A., LL.B.',
-            'law_degree' => 'LLB',
-            'university_name' => 'Gujarat University',
-            'graduation_year' => 2016,
-            'bar_council_enrollment_number' => 'G/3344/2016',
-            'state_bar_council' => 'Bar Council of Gujarat',
-            'state' => 'Gujarat',
+            'whatsapp_number' => '+91 9898989898',
+            'date_of_birth' => '1990-05-15',
+            'country' => 'India',
             'city' => 'Surat',
-            'professional_address' => 'Athwa Lines, Surat',
+            'profile_photo' => UploadedFile::fake()->image('priya.jpg'),
+            // Section 2 – Professional Information
+            'designation' => 'Advocate',
+            'state_bar_council' => 'Bar Council of Gujarat',
+            'bar_council_enrollment_number' => 'G/3344/2016',
+            'enrolment_year' => 2016,
             'years_of_experience' => 10,
+            // Section 3 – Legal Expertise
             'primary_practice_area' => 'Family Law',
-            'secondary_practice_areas' => ['Civil Law'],
+            'sub_practice_area' => 'Matrimonial & Custody Matters',
+            'specialisation' => 'NRI Family Disputes & High Court Litigation',
+            'jurisdictions' => 'India, Gujarat',
             'languages_known' => 'English, Gujarati',
-            'previous_experience' => 'District & High Court practice.',
-            'cv_document' => UploadedFile::fake()->create('cv.pdf', 120, 'application/pdf'),
-            'bar_council_certificate' => UploadedFile::fake()->create('bar.pdf', 120, 'application/pdf'),
+            // Section 4 – Professional Profile
+            'firm_name' => 'Mehta Legal Chambers',
+            'website_url' => 'mehtalegal.example.com',
+            'linkedin_url' => 'linkedin.com/in/priya-mehta-adv',
             'collaboration_types' => ['Legal Case Handling', 'Client Consultation'],
+            // Section 5 – Declaration
+            'confirmed_accurate' => '1',
+            'confirmed_authorised' => '1',
+            'agreed_terms' => '1',
         ])->assertRedirect(route('advocate.register'));
 
         $advocate = Advocate::where('email', 'priya.adv@example.com')->firstOrFail();
         $this->assertEquals('pending', $advocate->status);
+        $this->assertSame('1990-05-15', $advocate->date_of_birth?->format('Y-m-d'));
+        $this->assertSame('India', $advocate->country);
+        $this->assertSame(2016, (int) $advocate->enrolment_year);
+        $this->assertSame('https://mehtalegal.example.com', $advocate->website_url);
+        $this->assertTrue($advocate->confirmed_accurate);
+        $this->assertTrue($advocate->confirmed_authorised);
+        $this->assertTrue($advocate->agreed_terms);
 
         $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
         $this->actingAs($admin)
@@ -136,7 +162,7 @@ class CydPlatformTest extends TestCase
         $advocate->refresh();
         $this->assertEquals('approved', $advocate->status);
         $this->assertNotNull($advocate->user_id);
-        $this->get('/lawyer-network?state=Gujarat&city=Surat')->assertOk()->assertSee('Adv. Priya Mehta');
+        $this->get('/lawyer-network?state=India&city=Surat')->assertOk()->assertSee('Adv. Priya Mehta');
     }
 
     public function test_chronological_case_updates_and_internal_notes_isolation(): void
@@ -385,6 +411,19 @@ class CydPlatformTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Contact Us Nav');
         $firstItem = \App\Models\MenuItem::orderBy('sort_order')->firstOrFail();
         $this->assertSame('Contact Us Nav', $firstItem->label);
+
+        // Renamed menu URLs resolve cleanly without 404
+        $this->get('/legal-expertise')->assertOk();
+        $legalMenu = \App\Models\MenuItem::where('url', '/legal-services')->first();
+        if ($legalMenu) {
+            $this->patch(route('admin.menus.update', $legalMenu), [
+                'label' => 'Legal expertise custom',
+                'url' => '/legal-expertise-custom',
+                'is_active' => 1,
+            ])->assertRedirect();
+            $this->get('/legal-expertise-custom')->assertOk();
+            $this->get('/legal-services')->assertOk();
+        }
 
         // Success Stories & Testimonials CMS CRUD (WordPress Post Style + CKEditor)
         $this->actingAs($admin)->get(route('admin.testimonials.index'))->assertOk();
