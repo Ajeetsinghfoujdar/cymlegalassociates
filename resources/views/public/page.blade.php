@@ -1,0 +1,187 @@
+@extends('layouts.public')
+
+@section('meta_title', $page->meta_title ?? $page->title ?? '')
+@section('meta_description', $page->meta_description ?? $page->subtitle ?? '')
+@section('canonical_url', $page->canonical_url ?? url()->current())
+
+@push('head')
+<script type="application/ld+json">
+{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => $page->schema_type ?? 'LegalService',
+    'name' => $page->title,
+    'description' => $page->meta_description ?? $page->subtitle,
+    'url' => url()->current(),
+    'provider' => [
+        '@type' => 'LegalService',
+        'name' => 'CYM Legal Associates',
+        'url' => url('/'),
+    ],
+], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+</script>
+@endpush
+
+@section('content')
+<section class="bg-navy-900 text-white py-14 border-b-4 border-gold-500">
+    <div class="max-w-7xl mx-auto px-4 space-y-3">
+        <div class="text-xs uppercase tracking-wider text-gold-400">CYM Legal Associates • Chavda • Yagnik • Modi</div>
+        <h1 class="text-3xl sm:text-4xl font-serif font-bold">{{ $page->h1_heading ?: $page->title }}</h1>
+        <p class="text-stone-200 max-w-3xl text-sm sm:text-base">{{ $page->subtitle }}</p>
+        <div class="pt-2 flex flex-wrap gap-3">
+            <a href="{{ route('enquiry.create', ['service' => $page->title]) }}" class="btn-gold w-full sm:w-auto text-center">Submit Enquiry for {{ $page->title }}</a>
+            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', \App\Models\SiteSetting::firmWhatsapp()) }}" target="_blank" class="btn-outline-white w-full sm:w-auto text-center">WhatsApp Assistance</a>
+        </div>
+    </div>
+</section>
+
+<section class="py-10 sm:py-12 max-w-7xl mx-auto px-4 grid lg:grid-cols-12 gap-8">
+    <div class="lg:col-span-8 min-w-0 space-y-8">
+        <div class="card-legal space-y-4">
+            <h2 class="text-xl font-serif font-bold text-navy-900">Overview &amp; Scope of Assistance</h2>
+            <div class="prose-legal text-sm">
+                {!! $page->safeBodyHtml() !!}
+            </div>
+        </div>
+
+        @isset($servicePages)
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                @foreach($servicePages as $sp)
+                    <a href="{{ route('website.page', $sp->slug) }}" class="card-legal border-t-2 border-t-gold-500/80 hover:-translate-y-0.5 hover:border-gold-500 hover:shadow-md transition-all flex flex-col justify-between group">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-navy-900 text-gold-400 flex items-center justify-center mb-3 group-hover:bg-gold-500 group-hover:text-navy-950 transition">
+                                <x-service-icon :slug="$sp->slug" />
+                            </div>
+                            <h3 class="font-bold text-navy-900 group-hover:text-gold-600 transition">{{ $sp->title }}</h3>
+                            <p class="text-sm text-zinc-600 mt-1">{{ Str::limit($sp->subtitle, 95) }}</p>
+                        </div>
+                        <span class="mt-3 text-xs font-semibold text-gold-600">Explore Service →</span>
+                    </a>
+                @endforeach
+            </div>
+        @endisset
+
+        @isset($advocates)
+            <div class="grid sm:grid-cols-2 gap-4">
+                @foreach($advocates as $member)
+                    <div class="card-legal">
+                        <h3 class="font-bold text-navy-900">{{ $member->full_name }}</h3>
+                        <div class="text-sm text-gold-600 font-semibold">{{ $member->designation }}</div>
+                        <div class="text-sm text-zinc-600 mt-2">{{ $member->educational_qualification }} • {{ $member->years_of_experience }} yrs exp</div>
+                        <div class="text-sm text-zinc-600">Bar Council: {{ $member->bar_council_enrollment_number }}</div>
+                        <div class="text-sm text-zinc-600">{{ $member->city }}, {{ $member->state }} • {{ $member->languages_known }}</div>
+                    </div>
+                @endforeach
+            </div>
+        @endisset
+
+        @isset($stories)
+            <div class="space-y-4">
+                @foreach($stories as $story)
+                    <div class="card-legal border-l-4 border-l-gold-500">
+                        <div class="text-xs font-semibold text-gold-600">{{ $story->service_category }}</div>
+                        <div class="prose-legal text-sm text-zinc-700 mt-1">{!! $story->safeQuoteHtml() !!}</div>
+                        <div class="text-sm font-semibold text-navy-900 mt-2">{{ $story->client_name }}@if($story->client_location) ({{ $story->client_location }})@endif</div>
+                    </div>
+                @endforeach
+            </div>
+        @endisset
+
+        @isset($posts)
+            <div class="grid sm:grid-cols-2 gap-5">
+                @foreach($posts as $post)
+                    <article class="card-legal flex flex-col justify-between">
+                        <div>
+                            @php $postImg = \App\Models\SiteSetting::mediaUrl($post->featured_image_path); @endphp
+                            @if($postImg)
+                                <img src="{{ $postImg }}" alt="{{ $post->image_alt_text ?? $post->title }}" class="w-full h-44 object-cover rounded-lg mb-3 border border-stone-200">
+                            @endif
+                            <div class="text-xs font-semibold text-gold-600">{{ $post->category }} • {{ $post->published_at?->format('d M Y') }}</div>
+                            <h3 class="font-bold text-navy-900 mt-1">{{ $post->title }}</h3>
+                            <p class="text-sm text-zinc-600 mt-2">{{ $post->excerpt }}</p>
+                        </div>
+                        <a href="{{ route('blog.show', $post->slug) }}" class="mt-4 inline-block text-sm font-semibold text-navy-900 underline">Read Full Update →</a>
+                    </article>
+                @endforeach
+            </div>
+            <div>{{ $posts->links() }}</div>
+        @endisset
+
+        @if(!empty($page->faqs))
+            <div class="card-legal space-y-4">
+                <h2 class="text-xl font-serif font-bold text-navy-900">Frequently Asked Questions</h2>
+                <div class="space-y-3">
+                    @foreach($page->faqs as $faq)
+                        <div class="border-b border-stone-200 pb-3 last:border-0">
+                            <h3 class="text-sm font-semibold text-navy-900">{{ $faq['question'] ?? '' }}</h3>
+                            <p class="text-sm text-zinc-600 mt-1">{{ $faq['answer'] ?? '' }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </div>
+
+    <aside class="lg:col-span-4 min-w-0 space-y-6">
+        <div class="card-legal bg-navy-900 text-white border-0 space-y-4">
+            <h3 class="font-serif font-bold text-lg text-gold-400">Request Legal Assistance</h3>
+            <p class="text-sm text-stone-300">All website enquiry forms connect directly to our central CRM and assign your matter to a dedicated coordinator.</p>
+            <a href="{{ route('enquiry.create') }}" class="btn-gold w-full">Open Enquiry Form</a>
+            <div class="text-sm text-stone-300 pt-2 border-t border-navy-700 space-y-1.5">
+                <div>Phone: {{ \App\Models\SiteSetting::firmPhone() }}</div>
+                <div>Email: {{ \App\Models\SiteSetting::firmEmail() }}</div>
+                <div class="text-xs pt-1"><strong class="text-gold-400">Office 1:</strong> {{ \App\Models\SiteSetting::firmAddress() }}</div>
+                @if(\App\Models\SiteSetting::firmAddress2() !== '')
+                    <div class="text-xs"><strong class="text-gold-400">Office 2:</strong> {{ \App\Models\SiteSetting::firmAddress2() }}</div>
+                @endif
+            </div>
+        </div>
+    </aside>
+</section>
+
+@if(in_array($page->slug, ['about', 'founder-leadership'], true))
+<section class="py-14 bg-[#FAF8F3] border-y border-stone-200">
+    <div class="max-w-7xl mx-auto px-4 space-y-8">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-600">Founding Leadership</span>
+                <h2 class="text-2xl sm:text-3xl font-serif font-bold text-navy-950 mt-1">Meet Our Founding Partners</h2>
+                <p class="text-sm text-zinc-600 mt-1">Chavda • Yagnik • Modi — Partner-led advocacy built on integrity, experience, and transparency.</p>
+            </div>
+            <a href="{{ route('enquiry.create') }}" class="btn-navy !text-xs">Consult Our Partners</a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            @foreach(\App\Models\SiteSetting::foundingPartners() as $partner)
+                @php
+                    $photoUrl = \App\Models\SiteSetting::mediaUrl($partner['photo_path'] ?? null);
+                    $words = preg_split('/\s+/', trim(str_ireplace('Advocate', '', $partner['name'])));
+                    $initials = strtoupper(substr($words[0] ?? 'C', 0, 1) . substr($words[1] ?? 'M', 0, 1));
+                @endphp
+                <div class="card-legal border-t-4 border-t-gold-500 hover:-translate-y-1 hover:shadow-lg transition-all duration-200 flex flex-col justify-between space-y-4">
+                    <div class="flex flex-col items-center text-center space-y-3">
+                        @if($photoUrl)
+                            <img src="{{ $photoUrl }}" alt="{{ $partner['name'] }}" class="w-28 h-28 rounded-full object-cover border-2 border-gold-500 shadow-md">
+                        @else
+                            <div class="w-28 h-28 rounded-full bg-navy-900 text-gold-400 border-2 border-gold-500 flex items-center justify-center font-serif font-bold text-3xl shadow-md">
+                                {{ $initials }}
+                            </div>
+                        @endif
+                        <div>
+                            <h3 class="font-bold text-navy-950 text-lg">{{ $partner['name'] }}</h3>
+                            <div class="text-xs font-semibold text-gold-600 uppercase tracking-wider mt-0.5">{{ $partner['designation'] }}</div>
+                            @if(!empty($partner['experience']))
+                                <span class="inline-block mt-2 rounded-full bg-navy-900/5 border border-stone-200 px-3.5 py-1 text-xs font-semibold text-navy-900">
+                                    {{ $partner['experience'] }}
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+                    <p class="text-sm text-zinc-600 leading-relaxed pt-3 border-t border-stone-100">
+                        {{ $partner['description'] }}
+                    </p>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+@endsection

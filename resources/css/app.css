@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html {
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        @apply font-sans text-[15px] leading-relaxed text-zinc-800 bg-[#FFFFFF];
+        letter-spacing: 0;
+    }
+
+    h1, h2, h3 {
+        @apply font-serif tracking-tight;
+    }
+}
+
+@layer components {
+    .btn-gold {
+        @apply inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold text-navy-950 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2;
+        background: linear-gradient(135deg, #F5D469 0%, #DFB338 55%, #C8971E 100%);
+    }
+    .btn-gold:hover {
+        filter: brightness(1.05);
+        @apply shadow-md;
+    }
+    .btn-navy {
+        @apply inline-flex items-center justify-center rounded-lg bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-800 focus:outline-none focus:ring-2 focus:ring-navy-700 focus:ring-offset-2;
+    }
+    .btn-outline-white {
+        @apply inline-flex items-center justify-center rounded-lg border border-white/60 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15;
+    }
+    .card-legal {
+        @apply rounded-xl border border-stone-200 bg-white p-4 sm:p-6 shadow-sm transition hover:shadow-md;
+    }
+    .input-legal {
+        @apply mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-zinc-800 shadow-sm focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500;
+    }
+    .prose-legal {
+        @apply break-words overflow-x-auto;
+    }
+    .prose-legal p {
+        @apply mb-3 leading-relaxed text-zinc-700;
+    }
+    .prose-legal h2 {
+        @apply text-xl font-serif font-bold text-navy-900 mt-5 mb-2;
+    }
+    .prose-legal h3 {
+        @apply text-lg font-serif font-bold text-navy-900 mt-4 mb-2;
+    }
+    .prose-legal ul {
+        @apply list-disc pl-6 mb-3 space-y-1 text-zinc-700;
+    }
+    .prose-legal ol {
+        @apply list-decimal pl-6 mb-3 space-y-1 text-zinc-700;
+    }
+    .prose-legal blockquote {
+        @apply border-l-4 border-gold-500 pl-4 italic text-zinc-600 my-3;
+    }
+    .prose-legal a {
+        @apply text-navy-900 font-semibold underline hover:text-gold-600 break-words;
+    }
+    .prose-legal table {
+        @apply w-full border-collapse my-4 text-sm block overflow-x-auto max-w-full;
+    }
+    .prose-legal th,
+    .prose-legal td {
+        @apply border border-stone-300 px-3 py-2 text-left;
+    }
+    .prose-legal img {
+        @apply max-w-full h-auto rounded-lg;
+    }
+}
+
+.ck.ck-editor {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.ck.ck-toolbar .ck-toolbar__items {
+    flex-wrap: wrap !important;
+}
+
+.ck-editor__editable_inline {
+    min-height: 280px;
+}
+
+.cym-reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+}
+
+.cym-reveal.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.cym-hero-animate {
+    animation: cymFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cym-slide.flex {
+    animation: cymFadeSlide 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cymFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes cymFadeSlide {
+    from {
+        opacity: 0.25;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

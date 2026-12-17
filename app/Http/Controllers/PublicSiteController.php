@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Advocate;
+use App\Models\Blog;
+use App\Models\Client;
+use App\Models\ConsentRecord;
+use App\Models\HomeSlider;
+use App\Models\PracticeArea;
+use App\Models\Seminar;
+use App\Models\Testimonial;
+use App\Models\WebsitePage;
+use App\Services\AuditLogger;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class PublicSiteController extends Controller
+{
+    public function home(): View
+    {
+        $page = WebsitePage::where('slug', 'home')->first();
+        $sliders = HomeSlider::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+        $expertiseServices = WebsitePage::where('page_type', 'service')
+            ->where('is_published', true)
+            ->where('slug', '!=', 'legal-services')
+            ->orderBy('id')
+            ->limit(8)
+            ->get();
+        $practiceAreas = PracticeArea::where('is_active', true)->limit(8)->get();
+        $team = Advocate::where('status', 'approved')
+            ->where('is_featured_on_website', true)
+            ->orderByDesc('years_of_experience')
+            ->limit(6)
+            ->get();
+        $successStories = Testimonial::where('is_published', true)
+            ->where('client_consent_given', true)
+            ->where('is_case_study', true)
+            ->latest()
+            ->limit(6)
+            ->get();
+        $testimonials = Testimonial::where('is_published', true)
+            ->where('client_consent_given', true)
+            ->where('is_case_study', false)
+            ->latest()
+            ->limit(6)
+            ->get();
+        if ($testimonials->isEmpty()) {
+            $testimonials = Testimonial::where('is_published', true)
+                ->where('client_consent_given', true)
+                ->latest()
+                ->limit(6)
+                ->get();
+        }
+        $seminars = Seminar::where('registration_status', 'open')
+            ->orderBy('seminar_date')
+            ->limit(3)
+            ->get();
+
+        return view('public.home', compact(
+            'page',
+            'sliders',
+            'expertiseServices',
+            'practiceAreas',
+            'team',
+            'successStories',
+            'testimonials',
+            'seminars'
+        ));
+    }
+
+    public function page(string $slug): View
+    {
+        $page = WebsitePage::where('slug', $slug)->where('is_published', true)->firstOrFail();
+
+        $extra = [];
+        if ($slug === 'legal-team' || $slug === 'founder-leadership') {
+            $extra['advocates'] = Advocate::where('status', 'approved')->orderByDesc('years_of_experience')->get();
+        }
+        if ($slug === 'our-expertise' || $slug === 'legal-services' || $slug === 'immigration-services') {
+            $extra['servicePages'] = WebsitePage::whereIn('page_type', ['service', 'immigration'])->where('is_published', true)->get();
+        }
+        if ($slug === 'success-stories') {
+            $extra['stories'] = Testimonial::where('is_published', true)->where('client_consent_given', true)->latest()->get();
+        }
+        if ($slug === 'blog-legal-updates' || $slug === 'news-announcements') {
+            $category = $slug === 'news-announcements' ? 'News & Announcements' : null;
+            $extra['posts'] = Blog::where('is_published', true)
+                ->when($category, fn ($q) => $q->where('category', $category))
+                ->latest('published_at')
+                ->paginate(9);
+        }
+
+        return view('public.page', array_merge(['page' => $page], $extra));
+    }
+
+    public function blogShow(string $slug): View
+    {
+        $post = Blog::where('slug', $slug)->where('is_published', true)->firstOrFail();
+        $recent = Blog::where('is_published', true)->where('id', '!=', $post->id)->latest('published_at')->limit(4)->get();
+
+        return view('public.blog-show', compact('post', 'recent'));
+    }
+
+    public function lawyerNetwork(Request $request): View
+    {
+        $page = WebsitePage::where('slug', 'lawyer-network')->first();
+
+        $advocates = Advocate::query()
+            ->where('status', 'approved')
+            ->where('is_public_in_directory', true)
+            ->when($request->filled('state'), fn ($q) => $q->where('state', 'like', '%' . $request->input('state') . '%'))
+            ->when($request->filled('city'), fn ($q) => $q->where('city', 'like', '%' . $request->input('city') . '%'))
+            ->when($request->filled('expertise'), fn ($q) => $q->where('primary_practice_area', $request->input('expertise')))
+            ->when($request->filled('min_experience'), fn ($q) => $q->where('years_of_experience', '>=', (int) $request->input('min_experience')))
+            ->orderByDesc('years_of_experience')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('public.lawyer-network', compact('page', 'advocates'));
+    }
+
+    public function seminars(): View
+    {
+        $page = WebsitePage::where('slug', 'seminars-events')->first();
+        $seminars = Seminar::orderBy('seminar_date')->paginate(9);
+
+        return view('public.seminars', compact('page', 'seminars'));
+    }
+
+    public function sitemap(): Response
+    {
+        $pages = WebsitePage::where('is_published', true)->get();
+        $blogs = Blog::where('is_published', true)->get();
+
+        return response()
+            ->view('public.sitemap', compact('pages', 'blogs'))
+            ->header('Content-Type', 'application/xml');
+    }
+
+    public function robots(): Response
+    {
+        $content = "User-agent: *\nDisallow: /admin/\nDisallow: /client-portal/\nDisallow: /lawyer-portal/\nSitemap: " . url('/sitemap.xml') . "\n";
+
+        return response($content, 200)->header('Content-Type', 'text/plain');
+    }
+
+    public function unsubscribe(Client $client, string $token): View
+    {
+        $expected = hash_hmac('sha256', $client->id . '|' . $client->email, config('app.key'));
+        abort_unless(hash_equals($expected, $token), 403);
+
+        $client->update([
+            'marketing_consent' => false,
+            'is_unsubscribed' => true,
+        ]);
+
+        ConsentRecord::create([
+            'client_id' => $client->id,
+            'email' => $client->email,
+            'whatsapp_number' => $client->whatsapp_number,
+            'consent_type' => 'marketing_email',
+            'granted' => false,
+            'source' => 'unsubscribe_link',
+            'revoked_at' => now(),
+        ]);
+
+        AuditLogger::log('client_unsubscribed', Client::class, $client->id, "Client {$client->client_code} unsubscribed from campaigns.");
+
+        return view('public.unsubscribed', compact('client'));
+    }
+
+    public function media(string $path): BinaryFileResponse
+    {
+        $clean = ltrim($path, '/');
+        abort_if($clean === '' || str_contains($clean, '..') || ! Storage::disk('public')->exists($clean), 404);
+
+        return response()->file(Storage::disk('public')->path($clean), [
+            'Cache-Control' => 'public, max-age=604800',
+        ]);
+    }
+}

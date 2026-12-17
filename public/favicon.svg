@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="cymGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5D469"/>
+      <stop offset="55%" stop-color="#D9AD36"/>
+      <stop offset="100%" stop-color="#B5891A"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0D0F14"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="12" fill="none" stroke="url(#cymGold)" stroke-width="2.5"/>
+  <text x="12" y="39" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="21">C</text>
+  <rect x="25.5" y="19" width="2" height="23" rx="1" fill="url(#cymGold)"/>
+  <text x="29" y="39" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="21">Y</text>
+  <rect x="42.5" y="19" width="2" height="23" rx="1" fill="url(#cymGold)"/>
+  <text x="45.5" y="39" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="18">M</text>
+  <rect x="12" y="47" width="40" height="2" rx="1" fill="url(#cymGold)"/>
+</svg>
