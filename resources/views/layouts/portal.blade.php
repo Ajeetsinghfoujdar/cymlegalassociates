@@ -16,12 +16,14 @@
 <div class="min-h-screen flex flex-col lg:flex-row">
     <!-- Sidebar -->
     <aside class="w-full lg:w-64 xl:w-72 bg-navy-950 text-stone-200 flex-shrink-0 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
-        <div class="p-4 sm:p-5 border-b border-navy-800 flex items-center justify-between gap-2">
-            <a href="{{ route('home') }}" class="flex items-center min-w-0">
+        <div class="p-3.5 sm:p-5 border-b border-navy-800 flex items-center justify-between gap-2">
+            <a href="{{ route('home') }}" class="flex items-center min-w-0 max-w-[78%] sm:max-w-[260px] lg:max-w-full">
                 <x-cym-logo theme="dark" :compact="true" />
             </a>
-            <button type="button" aria-label="Toggle navigation menu" onclick="document.getElementById('portal-sidebar-nav').classList.toggle('hidden')" class="lg:hidden rounded-lg border border-navy-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-navy-800 shrink-0">
-                ☰ Menu
+            <button type="button" aria-label="Toggle navigation menu" onclick="document.getElementById('portal-sidebar-nav').classList.toggle('hidden')" class="lg:hidden inline-flex items-center justify-center rounded-lg border border-navy-700 p-2 text-white hover:bg-navy-800 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
             </button>
         </div>
         <nav id="portal-sidebar-nav" class="hidden lg:block p-4 space-y-1 text-sm font-medium border-b lg:border-b-0 border-navy-800">
@@ -42,12 +44,14 @@
                     </a>
                 @endif
                 @if(auth()->user()->hasPermission('clients.manage'))
-                    <a href="{{ route('admin.clients.index') }}"
+                    @php($pendingClientsCount = \App\Models\Client::pendingApprovalCount())
+                    <a href="{{ route('admin.clients.index', $pendingClientsCount > 0 ? ['scope' => 'pending'] : []) }}"
                        title="Converted &amp; onboarded clients with active legal cases and portal access"
                        class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.clients.*') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         <span>Clients</span>
-                        <span title="Shows converted clients (created after clicking Convert to Case on an Enquiry)" class="ml-auto text-stone-400 hover:text-gold-400 text-[11px] leading-none">ⓘ</span>
+                        <span title="Shows converted clients and pending client sign-ups awaiting approval" class="text-stone-400 hover:text-gold-400 text-[11px] leading-none">ⓘ</span>
+                        <span id="sidebar-pending-clients-badge" title="Pending Client Approvals" class="ml-auto inline-flex items-center justify-center rounded-full bg-gold-500 text-navy-950 px-2 py-0.5 text-[11px] font-bold leading-none {{ $pendingClientsCount > 0 ? '' : 'hidden' }}">{{ $pendingClientsCount }}</span>
                     </a>
                 @endif
                 @if(auth()->user()->hasPermission('cases.manage'))
@@ -57,9 +61,13 @@
                     </a>
                 @endif
                 @if(auth()->user()->hasPermission('lawyers.manage'))
-                    <a href="{{ route('admin.lawyers.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.lawyers.*') ? 'bg-navy-800 text-gold-400' : '' }}">
+                    @php($pendingLawyersCount = \App\Models\Advocate::where('status', 'pending')->count())
+                    <a href="{{ route('admin.lawyers.index', $pendingLawyersCount > 0 ? ['status' => 'pending'] : []) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.lawyers.*') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
                         <span>Lawyer Management</span>
+                        @if($pendingLawyersCount > 0)
+                            <span title="Pending Lawyer Verifications" class="ml-auto inline-flex items-center justify-center rounded-full bg-gold-500 text-navy-950 px-2 py-0.5 text-[11px] font-bold leading-none">{{ $pendingLawyersCount }}</span>
+                        @endif
                     </a>
                 @endif
                 @if(auth()->user()->hasPermission('appointments.manage'))
@@ -157,6 +165,30 @@
             <h1 class="text-xl sm:text-2xl font-serif font-bold text-navy-900">@yield('heading', 'Dashboard')</h1>
             <div class="flex flex-wrap items-center gap-2.5 text-sm text-zinc-600">
                 @if(auth()->user()->isAdminStaff())
+                    @php($headerUnopenedEnquiries = auth()->user()->hasPermission('enquiries.manage') ? \App\Models\Enquiry::unopenedCount() : 0)
+                    @php($headerPendingClients = auth()->user()->hasPermission('clients.manage') ? \App\Models\Client::pendingApprovalCount() : 0)
+                    @php($headerPendingLawyers = auth()->user()->hasPermission('lawyers.manage') ? \App\Models\Advocate::where('status', 'pending')->count() : 0)
+                    @if($headerPendingClients > 0)
+                        <a href="{{ route('admin.clients.index', ['scope' => 'pending']) }}"
+                           class="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition">
+                            <span>Client Approvals:</span>
+                            <span class="rounded-full bg-amber-200 px-1.5 py-0.5 text-[11px] font-bold">{{ $headerPendingClients }}</span>
+                        </a>
+                    @endif
+                    @if($headerUnopenedEnquiries > 0)
+                        <a href="{{ route('admin.enquiries.index', ['open_state' => 'unopened']) }}"
+                           class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/50 bg-[#FAF8F3] px-3 py-1 text-xs font-semibold text-navy-900 hover:bg-stone-100 transition">
+                            <span>Not Open Enquiries:</span>
+                            <span class="rounded-full bg-gold-500 text-navy-950 px-1.5 py-0.5 text-[11px] font-bold">{{ $headerUnopenedEnquiries }}</span>
+                        </a>
+                    @endif
+                    @if($headerPendingLawyers > 0)
+                        <a href="{{ route('admin.lawyers.index', ['status' => 'pending']) }}"
+                           class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-semibold text-navy-900 hover:bg-slate-100 transition">
+                            <span>Pending Advocates:</span>
+                            <span class="rounded-full bg-navy-900 text-gold-400 px-1.5 py-0.5 text-[11px] font-bold">{{ $headerPendingLawyers }}</span>
+                        </a>
+                    @endif
                     <a href="{{ route('admin.profile.edit') }}" class="rounded-lg border border-stone-300 bg-stone-50 px-3.5 py-1.5 text-xs font-semibold text-navy-900 hover:bg-stone-100 transition">
                         Profile
                     </a>

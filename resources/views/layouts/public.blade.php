@@ -76,8 +76,8 @@
     }
 @endphp
 <header class="bg-white text-navy-950 shadow-sm sticky top-0 z-40 border-b-2 border-gold-500/40">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-4 xl:gap-8">
-        <a href="{{ route('home') }}" class="shrink-0 min-w-0 max-w-[68%] sm:max-w-none">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 xl:px-6 py-2 flex items-center justify-between gap-3 xl:gap-8">
+        <a href="{{ route('home') }}" class="shrink-0 min-w-0 max-w-[78%] sm:max-w-[260px] xl:max-w-[280px]">
             <x-cym-logo theme="light" :compact="true" />
         </a>
         <nav class="hidden xl:flex flex-1 items-center justify-center gap-5 2xl:gap-7 text-[13.5px] 2xl:text-sm font-semibold text-navy-900 whitespace-nowrap">
@@ -95,11 +95,16 @@
         <div class="hidden xl:flex items-center shrink-0">
             <a href="{{ route('enquiry.create') }}" class="btn-gold !py-2.5 !px-4 !text-[13.5px] whitespace-nowrap">Book a Consultation</a>
         </div>
-        <button type="button" aria-label="Toggle Menu" onclick="document.getElementById('mobile-nav').classList.toggle('hidden')" class="xl:hidden rounded-lg border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm font-semibold text-navy-950 hover:bg-stone-100 shrink-0">
-            ☰ Menu
-        </button>
+        <div class="flex xl:hidden items-center gap-2.5 shrink-0">
+            <a href="{{ route('enquiry.create') }}" class="hidden sm:inline-flex btn-gold !py-2 !px-3.5 !text-xs whitespace-nowrap">Book Consultation</a>
+            <button type="button" aria-label="Toggle Menu" onclick="document.getElementById('mobile-nav').classList.toggle('hidden')" class="inline-flex items-center justify-center rounded-lg border border-stone-300 bg-stone-50 p-2.5 text-navy-950 hover:bg-stone-100 transition shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
     </div>
-    <div id="mobile-nav" class="hidden xl:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-2 text-sm font-medium text-navy-900">
+    <div id="mobile-nav" class="hidden xl:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-2 text-sm font-medium text-navy-900 max-h-[80vh] overflow-y-auto">
         @foreach($headerMenuItems as $menuItem)
             @php
                 $href = method_exists($menuItem, 'resolvedUrl')
@@ -108,9 +113,9 @@
             @endphp
             <a href="{{ $href }}"
                @if($menuItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif
-               class="block py-1.5 hover:text-gold-600">{{ $menuItem->label }}</a>
+               class="block py-2 border-b border-stone-100 last:border-0 hover:text-gold-600">{{ $menuItem->label }}</a>
         @endforeach
-        <a href="{{ route('advocate.register') }}" class="block py-1.5 text-gold-600 font-semibold">Join Our Lawyer Network</a>
+        <a href="{{ route('advocate.register') }}" class="block py-2 text-gold-600 font-semibold">Join Our Lawyer Network</a>
         <a href="{{ route('enquiry.create') }}" class="btn-gold w-full mt-2">Book a Consultation</a>
     </div>
 </header>
@@ -141,7 +146,7 @@
 <footer class="bg-navy-950 text-stone-300 mt-16 border-t-4 border-gold-500">
     <div class="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
         <div class="space-y-3">
-            <x-cym-logo theme="dark" :compact="true" />
+            <x-cym-logo theme="dark" :compact="false" class="max-w-[250px]" />
             <p class="text-stone-400 leading-relaxed pt-1">{{ config('cyd.tagline') }}</p>
             <div class="space-y-1.5 text-xs text-stone-300 leading-relaxed">
                 <p><strong class="text-gold-400">Office 1:</strong> {{ $firmAddress }}</p>
@@ -150,7 +155,7 @@
                 @endif
             </div>
             <p class="text-sm">Tel: <a href="tel:{{ preg_replace('/[^0-9+]/', '', $firmPhone) }}" class="hover:text-gold-400">{{ $firmPhone }}</a></p>
-            <p class="text-sm">Email: <a href="mailto:{{ $firmEmail }}" class="hover:text-gold-400">{{ $firmEmail }}</a></p>
+            <p class="text-sm break-all sm:break-words">Email: <a href="mailto:{{ $firmEmail }}" class="hover:text-gold-400">{{ $firmEmail }}</a></p>
             @php $socialLinks = \App\Models\SiteSetting::socialLinks(); @endphp
             @if(!empty($socialLinks))
                 <div class="pt-2 flex flex-wrap items-center gap-2.5">
@@ -246,7 +251,7 @@
 
 @php
     $disclaimerModal = \App\Models\SiteSetting::disclaimerConfig();
-    $isAuthScreen = request()->routeIs('login', 'client.login', 'lawyer.login');
+    $isAuthScreen = request()->routeIs('login', 'client.login', 'lawyer.login', 'client.register');
 @endphp
 @if($disclaimerModal['enabled'] && ! $isAuthScreen)
 <div id="cym-disclaimer-modal"

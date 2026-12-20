@@ -19,8 +19,8 @@
                     <div class="absolute inset-0 bg-gradient-to-br from-[#121722] via-[#1B2333] to-[#262118]"></div>
                 @endif
 
-                <div class="relative z-10 max-w-7xl mx-auto w-full px-12 sm:px-16 lg:px-20 py-14 sm:py-16">
-                    <div class="max-w-3xl border-l-4 border-gold-400 pl-5 sm:pl-7 space-y-4 sm:space-y-5">
+                <div class="relative z-10 max-w-7xl mx-auto w-full px-10 sm:px-16 lg:px-20 py-10 sm:py-16">
+                    <div class="max-w-3xl border-l-4 border-gold-400 pl-4 sm:pl-7 space-y-3.5 sm:space-y-5">
                         @if($slide->badge_text)
                             <span class="inline-block rounded-full border border-gold-400/50 bg-gold-500/15 px-3.5 py-1 text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-gold-400">
                                 {{ $slide->badge_text }}
@@ -298,7 +298,7 @@
             </div>
             <a href="{{ route('lawyer.network') }}" class="text-sm font-semibold text-navy-900 hover:text-gold-600">Search Lawyer Directory →</a>
         </div>
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             @foreach($team as $member)
                 <div class="card-legal space-y-3">
                     <div class="flex items-center gap-4">
@@ -441,7 +441,7 @@
 <section class="py-16 bg-[#FAF9F6]">
     <div class="max-w-7xl mx-auto px-4">
         <h2 class="text-2xl sm:text-3xl font-serif font-bold text-navy-900 mb-6">Success Stories</h2>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             @foreach($successStories as $story)
                 <div class="card-legal border-l-4 border-l-gold-500">
                     <div class="text-xs font-semibold text-gold-600 uppercase">{{ $story->service_category }}</div>
@@ -460,7 +460,7 @@
             <h2 class="text-2xl sm:text-3xl font-serif font-bold text-navy-900">Upcoming Seminars</h2>
             <a href="{{ route('seminars.index') }}" class="text-sm font-semibold text-navy-900 underline">All Seminars →</a>
         </div>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             @forelse($seminars as $seminar)
                 <div class="card-legal flex flex-col justify-between gap-4">
                     <div>
@@ -481,7 +481,7 @@
 <section class="py-16 bg-[#FAF9F6]">
     <div class="max-w-7xl mx-auto px-4">
         <h2 class="text-2xl sm:text-3xl font-serif font-bold text-navy-900 mb-6">Client Testimonials</h2>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             @foreach($testimonials as $item)
                 <div class="card-legal">
                     <div class="text-gold-500 text-sm mb-2">{{ str_repeat('★', $item->rating) }}</div>
@@ -502,9 +502,9 @@
         <p class="text-sm text-stone-300 max-w-2xl mx-auto">
             {{ $homeContactSection['description'] }}
         </p>
-        <div class="flex flex-wrap justify-center gap-4 text-sm">
+        <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs sm:text-sm break-words">
             <span>Tel: {{ \App\Models\SiteSetting::firmPhone() }}</span>
-            <span>Email: {{ \App\Models\SiteSetting::firmEmail() }}</span>
+            <span class="break-all sm:break-words">Email: {{ \App\Models\SiteSetting::firmEmail() }}</span>
             <span>WhatsApp: {{ \App\Models\SiteSetting::firmWhatsapp() }}</span>
         </div>
         @php $homeAddr2 = \App\Models\SiteSetting::firmAddress2(); @endphp

@@ -16,8 +16,9 @@
     <div {{ $attributes->merge(['class' => 'inline-flex items-center justify-center max-w-full select-none']) }}>
         <img src="{{ $logoUrl }}"
              alt="CYM Legal Associates — Chavda • Yagnik • Modi"
-             style="{{ $compact ? 'max-height: 76px; max-width: 250px;' : 'max-height: 108px; max-width: 330px;' }}"
-             class="{{ $compact ? 'h-12 sm:h-16 lg:h-[74px]' : 'h-20 sm:h-24 md:h-28' }} w-auto object-contain">
+             loading="eager"
+             decoding="sync"
+             class="cym-logo-img {{ $compact ? 'h-14 sm:h-[68px] xl:h-[80px] max-h-[84px]' : 'h-20 sm:h-24 md:h-[108px] max-h-[114px]' }} w-auto max-w-full object-contain">
     </div>
 @else
     <div {{ $attributes->merge(['class' => 'inline-flex flex-col items-center text-center select-none whitespace-nowrap']) }}>

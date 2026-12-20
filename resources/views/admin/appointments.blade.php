@@ -4,7 +4,7 @@
 @section('heading', 'Appointment Management')
 
 @section('content')
-<form method="POST" action="{{ route('admin.appointments.store') }}" class="card-legal grid sm:grid-cols-4 gap-3 text-sm">
+<form method="POST" action="{{ route('admin.appointments.store') }}" class="card-legal grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
     @csrf
     <select name="client_id" required class="input-legal">
         <option value="">Client *</option>
@@ -28,7 +28,7 @@
 </form>
 
 <div class="card-legal overflow-x-auto">
-    <table class="w-full text-sm text-left">
+    <table class="w-full min-w-[640px] text-sm text-left">
         <thead class="border-b border-slate-200 text-slate-500">
             <tr><th class="py-2">Code</th><th>Title</th><th>Client &amp; Advocate</th><th>When</th><th>Status</th></tr>
         </thead>

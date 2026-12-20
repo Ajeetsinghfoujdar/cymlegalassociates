@@ -836,4 +836,196 @@ class CydPlatformTest extends TestCase
             ->assertDontSee('Bar Council:')
             ->assertDontSee('yrs exp');
     }
+
+    public function test_client_signup_and_portal_login_registration_links(): void
+    {
+        $this->get(route('client.login'))
+            ->assertOk()
+            ->assertSee('Client Sign Up / Create Account')
+            ->assertSee(route('client.register'));
+
+        $this->get(route('lawyer.login'))
+            ->assertOk()
+            ->assertSee('Advocate Registration / Sign Up')
+            ->assertSee(route('advocate.register'));
+
+        $this->get(route('client.register'))
+            ->assertOk()
+            ->assertSee('Create Your Private Client Account')
+            ->assertSee('Client Sign Up');
+
+        $response = $this->post(route('client.register.store'), [
+            'full_name' => 'Aarav Mehta',
+            'email' => 'aarav.client@example.com',
+            'whatsapp_number' => '+919876501234',
+            'country' => 'India',
+            'state' => 'Gujarat',
+            'city' => 'Ahmedabad',
+            'password' => 'ClientPass#2026',
+            'password_confirmation' => 'ClientPass#2026',
+            'privacy_consent' => '1',
+        ]);
+
+        // Pending admin approval: client is NOT logged in automatically
+        $response->assertRedirect(route('client.login'));
+        $this->assertGuest();
+
+        $user = User::where('email', 'aarav.client@example.com')->first();
+        $this->assertNotNull($user);
+        $this->assertFalse($user->is_active);
+        $this->assertTrue($user->hasRole('client'));
+
+        $client = \App\Models\Client::where('user_id', $user->id)->first();
+        $this->assertNotNull($client);
+        $this->assertSame('pending', $client->approval_status);
+
+        $this->assertDatabaseHas('email_logs', [
+            'recipient_email' => 'aarav.client@example.com',
+            'template_key' => 'client_signup_pending',
+        ]);
+        $this->assertDatabaseHas('email_logs', [
+            'template_key' => 'admin_client_signup_alert',
+        ]);
+
+        // Blocked from login before admin approval
+        $this->post(route('login.submit'), [
+            'email' => 'aarav.client@example.com',
+            'password' => 'ClientPass#2026',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Admin sees notification badge, dashboard queue, and pending list
+        $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Pending Client Sign-Ups Awaiting Approval')
+            ->assertSee('Client Approvals:')
+            ->assertSee('Aarav Mehta');
+
+        $this->actingAs($admin)->get(route('admin.clients.index', ['scope' => 'pending']))
+            ->assertOk()
+            ->assertSee('Pending Approval')
+            ->assertSee('Aarav Mehta');
+
+        // Admin approves client -> activates user login and sends approval email
+        $this->actingAs($admin)->post(route('admin.clients.approve', $client))
+            ->assertRedirect();
+
+        $client->refresh();
+        $user->refresh();
+        $this->assertSame('approved', $client->approval_status);
+        $this->assertNotNull($client->approved_at);
+        $this->assertTrue($user->is_active);
+
+        $this->assertDatabaseHas('email_logs', [
+            'recipient_email' => 'aarav.client@example.com',
+            'template_key' => 'client_approved',
+        ]);
+
+        // Logout admin and verify approved client can now log in
+        $this->post(route('logout'))->assertRedirect();
+        $this->assertGuest();
+
+        $this->post(route('login.submit'), [
+            'email' => 'aarav.client@example.com',
+            'password' => 'ClientPass#2026',
+        ])->assertRedirect(route('client.dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('client.dashboard'))->assertOk();
+    }
+
+    public function test_all_email_templates_render_with_logo_summary_card_and_all_contact_urls(): void
+    {
+        $comms = app(\App\Services\CommunicationService::class);
+        $rendered = $comms->renderTemplate('enquiry_acknowledgement', [
+            'full_name' => 'Devansh Patel',
+            'enquiry_code' => 'CYM-ENQ-2026-9999',
+            'service_required' => 'NRI Legal Assistance',
+            'enquiry_category' => 'Property Transfer',
+            'preferred_contact_method' => 'WhatsApp',
+        ]);
+
+        $html = $comms->renderBrandedEmailHtml($rendered['subject'], $rendered['email_body']);
+
+        $this->assertStringContainsString('CYM Legal Associates', $html);
+        $this->assertStringContainsString('<img', $html);
+        $this->assertStringContainsString('CYM-ENQ-2026-9999', $html);
+        $this->assertStringContainsString('border-left:4px solid #c9a227', $html);
+        $this->assertStringContainsString('https://wa.me/', $html);
+        $this->assertStringContainsString(route('contact'), $html);
+        $this->assertStringContainsString(route('enquiry.create'), $html);
+        $this->assertStringContainsString(route('client.login'), $html);
+        $this->assertStringContainsString(route('lawyer.login'), $html);
+        $this->assertStringContainsString(\App\Models\SiteSetting::firmEmail(), $html);
+        $this->assertStringContainsString(\App\Models\SiteSetting::firmPhone(), $html);
+    }
+
+    public function test_admin_can_delete_clients_and_advocates_and_ui_updates(): void
+    {
+        $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('>Sign In</button>', false)
+            ->assertDontSee('Sign In to Staff &amp; Admin Login', false);
+
+        $this->actingAs($admin)->get(route('admin.profile.edit'))
+            ->assertOk()
+            ->assertSee('toggleProfilePassword')
+            ->assertSee('autocomplete="new-password"', false);
+
+        $clientUser = User::create([
+            'name' => 'Delete Test Client',
+            'email' => 'delete.client@example.com',
+            'password' => \Illuminate\Support\Facades\Hash::make('Secret#2026'),
+            'is_active' => false,
+        ]);
+        $clientRoleId = \App\Models\Role::where('slug', 'client')->value('id');
+        $clientUser->roles()->sync([$clientRoleId]);
+
+        $client = \App\Models\Client::create([
+            'user_id' => $clientUser->id,
+            'client_code' => 'CYM-CL-DEL-001',
+            'full_name' => 'Delete Test Client',
+            'email' => 'delete.client@example.com',
+            'whatsapp_number' => '+919999988888',
+            'country' => 'India',
+            'approval_status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)->delete(route('admin.clients.destroy', $client))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('clients', ['id' => $client->id]);
+        $this->assertDatabaseMissing('users', ['id' => $clientUser->id]);
+
+        $advocate = \App\Models\Advocate::create([
+            'registration_number' => 'CYM-ADV-DEL-001',
+            'full_name' => 'Adv. Delete Target',
+            'designation' => 'Advocate',
+            'email' => 'delete.advocate@example.com',
+            'whatsapp_number' => '+919999977777',
+            'educational_qualification' => 'LL.B.',
+            'law_degree' => 'LL.B.',
+            'university_name' => 'Gujarat University',
+            'graduation_year' => 2018,
+            'bar_council_enrollment_number' => 'G/DEL/2018',
+            'state_bar_council' => 'Bar Council of Gujarat',
+            'country' => 'India',
+            'state' => 'Gujarat',
+            'city' => 'Ahmedabad',
+            'professional_address' => 'Ahmedabad',
+            'years_of_experience' => 6,
+            'primary_practice_area' => 'Civil Law',
+            'languages_known' => 'English',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)->delete(route('admin.lawyers.destroy', $advocate))
+            ->assertRedirect(route('admin.lawyers.index'));
+
+        $this->assertDatabaseMissing('advocates', ['id' => $advocate->id]);
+    }
 }

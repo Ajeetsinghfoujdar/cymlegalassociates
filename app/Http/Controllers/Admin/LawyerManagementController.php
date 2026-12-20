@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Advocate;
 use App\Models\AdvocateDocument;
+use App\Models\LegalCase;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -229,14 +230,53 @@ class LawyerManagementController extends Controller
             $comms->sendEmail(
                 $advocate->email,
                 "Additional Information Requested - {$advocate->registration_number}",
-                "Dear {$advocate->full_name},\n\nOur verification team requested additional details for {$advocate->registration_number}:\n" . ($validated['verification_notes'] ?? ''),
-                $advocate->full_name
+                "Dear {$advocate->full_name},\n\nOur verification team reviewed your advocate application and requested additional supporting details.\n\nRegistration Number: {$advocate->registration_number}\nVerification Note: " . ($validated['verification_notes'] ?? 'Please provide requested verification documents.') . "\n\nPlease reply or reach our desk directly via WhatsApp using the contact links below.\n\nWarm regards,\nCYM Legal Associates (Chavda • Yagnik • Modi)",
+                $advocate->full_name,
+                'advocate_info_requested',
+                null,
+                $advocate
             );
         }
 
         AuditLogger::log("advocate_{$validated['action']}", Advocate::class, $advocate->id, "Advocate {$advocate->registration_number} status set to {$advocate->status}.");
 
         return back()->with('status', "Advocate status updated to {$advocate->status}.");
+    }
+
+    public function destroy(Request $request, Advocate $advocate): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('lawyers.manage'), 403);
+
+        $regNo = $advocate->registration_number;
+        $name = $advocate->full_name;
+        $advocateId = $advocate->id;
+        $docPaths = $advocate->documents()->pluck('file_path')->all();
+        $photoPath = $advocate->profile_photo_path;
+
+        DB::transaction(function () use ($request, $advocate) {
+            $linkedUser = $advocate->user;
+
+            LegalCase::where('assigned_advocate_id', $advocate->id)->update(['assigned_advocate_id' => null]);
+            $advocate->delete();
+
+            if ($linkedUser && $linkedUser->id !== $request->user()->id && ! $linkedUser->isAdminStaff() && ! $linkedUser->client) {
+                $linkedUser->roles()->detach();
+                $linkedUser->delete();
+            }
+        });
+
+        foreach ($docPaths as $docPath) {
+            if ($docPath && Storage::disk('private')->exists($docPath)) {
+                Storage::disk('private')->delete($docPath);
+            }
+        }
+        if ($photoPath && Storage::disk('public')->exists($photoPath)) {
+            Storage::disk('public')->delete($photoPath);
+        }
+
+        AuditLogger::log('advocate_deleted', Advocate::class, $advocateId, "Advocate {$regNo} ({$name}) deleted by {$request->user()->email}.");
+
+        return redirect()->route('admin.lawyers.index')->with('status', "Advocate {$name} ({$regNo}) has been permanently deleted.");
     }
 
     public function downloadDocument(Request $request, AdvocateDocument $document): StreamedResponse

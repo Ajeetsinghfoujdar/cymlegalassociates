@@ -17,7 +17,7 @@
             {!! $page->safeBodyHtml() !!}
         </div>
     @endif
-    <div class="grid md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
         @forelse($seminars as $seminar)
             <div class="card-legal flex flex-col justify-between space-y-4">
                 <div>
@@ -36,7 +36,7 @@
                 <a href="{{ route('seminars.show', $seminar) }}" class="btn-gold w-full">View &amp; Register</a>
             </div>
         @empty
-            <div class="col-span-3 card-legal text-center text-sm text-slate-600">No seminars scheduled yet.</div>
+            <div class="col-span-full card-legal text-center text-sm text-slate-600">No seminars scheduled yet.</div>
         @endforelse
     </div>
     <div class="mt-6">{{ $seminars->links() }}</div>

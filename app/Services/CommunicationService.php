@@ -38,6 +38,10 @@ class CommunicationService
             'firm_email' => SiteSetting::firmEmail(),
             'firm_name' => config('cyd.name', 'CYM Legal Associates'),
             'website_url' => url('/'),
+            'contact_url' => route('contact'),
+            'enquiry_url' => route('enquiry.create'),
+            'client_login_url' => route('client.login'),
+            'lawyer_login_url' => route('lawyer.login'),
         ], $variables);
 
         $replace = function (?string $text) use ($variables): string {
@@ -78,23 +82,82 @@ class CommunicationService
             $logoUrl = asset('apple-touch-icon.png');
         }
 
-        $paragraphs = array_values(array_filter(
+        $rawBlocks = array_values(array_filter(
             preg_split("/\r\n\r\n|\n\n/", trim($body)) ?: [$body],
             fn ($p) => trim($p) !== ''
         ));
-        if (empty($paragraphs)) {
-            $paragraphs = [$body];
+        if (empty($rawBlocks)) {
+            $rawBlocks = [$body];
         }
+
+        $formatInlineLinks = static function (string $line): string {
+            $escaped = e($line);
+
+            return (string) preg_replace_callback(
+                '/(https?:\/\/[^\s<]+)/i',
+                static fn (array $m) => '<a href="' . $m[1] . '" target="_blank" style="color:#0f172a;font-weight:600;text-decoration:underline;word-break:break-all;">' . $m[1] . '</a>',
+                $escaped
+            );
+        };
+
+        $blocks = [];
+        foreach ($rawBlocks as $block) {
+            $lines = array_values(array_filter(
+                preg_split("/\r\n|\n/", trim($block)) ?: [$block],
+                fn ($l) => trim($l) !== ''
+            ));
+
+            $kvPairs = [];
+            $allLinesAreKv = count($lines) >= 2;
+            foreach ($lines as $line) {
+                if (preg_match('/^([A-Za-z0-9 \/\.\(\)#&-]{2,42}):\s+(.+)$/', trim($line), $m) && ! preg_match('/^https?$/i', $m[1])) {
+                    $kvPairs[] = [
+                        'label' => trim($m[1]),
+                        'value_html' => $formatInlineLinks(trim($m[2])),
+                    ];
+                } else {
+                    $allLinesAreKv = false;
+                    break;
+                }
+            }
+
+            if ($allLinesAreKv && ! empty($kvPairs)) {
+                $blocks[] = [
+                    'type' => 'summary',
+                    'rows' => $kvPairs,
+                ];
+            } else {
+                $linesHtml = array_map($formatInlineLinks, $lines);
+                $blocks[] = [
+                    'type' => 'text',
+                    'html' => implode('<br>', $linesHtml),
+                ];
+            }
+        }
+
+        $firmWhatsapp = SiteSetting::firmWhatsapp();
+        $firmPhone = SiteSetting::firmPhone();
+        $phoneHref = preg_replace('/[^0-9+]/', '', $firmPhone);
 
         return view('emails.cym-branded', [
             'subjectLine' => $subject,
-            'paragraphs' => $paragraphs,
+            'blocks' => $blocks,
+            'paragraphs' => $rawBlocks,
             'logoUrl' => $logoUrl,
-            'whatsappUrl' => static::firmWhatsappUrl('Hello CYM Legal Associates, I would like to follow up on my email.'),
-            'firmPhone' => SiteSetting::firmPhone(),
+            'whatsappUrl' => static::firmWhatsappUrl('Hello CYM Legal Associates, I would like to connect regarding my email.'),
+            'whatsappRawUrl' => static::firmWhatsappUrl(),
+            'firmWhatsapp' => $firmWhatsapp,
+            'firmPhone' => $firmPhone,
+            'phoneHref' => $phoneHref,
             'firmEmail' => SiteSetting::firmEmail(),
+            'websiteUrl' => url('/'),
+            'contactUrl' => route('contact'),
+            'enquiryUrl' => route('enquiry.create'),
+            'clientLoginUrl' => route('client.login'),
+            'lawyerLoginUrl' => route('lawyer.login'),
             'office1' => SiteSetting::firmAddress(),
             'office2' => SiteSetting::firmAddress2(),
+            'socialLinks' => SiteSetting::socialLinks(),
         ])->render();
     }
 

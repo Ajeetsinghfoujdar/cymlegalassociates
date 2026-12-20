@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Advocate;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Models\WebsitePage;
 use App\Notifications\SystemAlertNotification;
@@ -149,6 +150,26 @@ class AdvocateRegistrationController extends Controller
             $advocate->full_name,
             'advocate_registration_ack',
             "advocate-ack-{$advocate->id}",
+            $advocate
+        );
+
+        $waDigits = preg_replace('/[^0-9]/', '', (string) $advocate->whatsapp_number);
+        $comms->sendEmail(
+            SiteSetting::firmEmail(),
+            "New Advocate Application ({$advocate->registration_number}) - {$advocate->full_name}",
+            "A new Advocate Registration application has been received on CYM Legal Associates.\n\n"
+                . "Registration Number: {$advocate->registration_number}\n"
+                . "Full Name: {$advocate->full_name}\n"
+                . "Title: {$advocate->designation}\n"
+                . "Email: {$advocate->email}\n"
+                . "Mobile / WhatsApp: {$advocate->whatsapp_number}\n"
+                . "Practice Area: {$advocate->primary_practice_area}\n"
+                . "Location: {$advocate->city}, {$advocate->country}\n"
+                . ($waDigits ? "Advocate WhatsApp: https://wa.me/{$waDigits}\n" : '')
+                . "Review URL: " . route('admin.lawyers.show', $advocate),
+            'CYM Legal Associates Admin',
+            'admin_advocate_alert',
+            "advocate-admin-ack-{$advocate->id}",
             $advocate
         );
         $comms->sendWhatsApp(

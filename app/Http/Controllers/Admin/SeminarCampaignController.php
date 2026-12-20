@@ -115,7 +115,7 @@ class SeminarCampaignController extends Controller
             $comms->sendEmail(
                 $reg->email,
                 "Reminder: {$seminar->title} on {$seminar->seminar_date->format('d M Y')}",
-                "Dear {$reg->full_name},\n\nReminder for your upcoming seminar ({$reg->registration_code}): {$seminar->title} at {$seminar->seminar_time} ({$seminar->venue}).",
+                "Dear {$reg->full_name},\n\nThis is a reminder for your upcoming CYM Legal Associates legal awareness seminar.\n\nRegistration ID: {$reg->registration_code}\nSeminar Title: {$seminar->title}\nDate & Time: {$seminar->seminar_date->format('d M Y')} at {$seminar->seminar_time}\nVenue / Link: {$seminar->venue}\n\nWarm regards,\nCYM Legal Associates (Chavda • Yagnik • Modi)",
                 $reg->full_name,
                 'seminar_reminder',
                 "seminar-reminder-{$reg->id}",

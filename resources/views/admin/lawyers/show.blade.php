@@ -6,9 +6,15 @@
 @section('content')
 <div class="flex flex-wrap items-center justify-between gap-3">
     <a href="{{ route('admin.lawyers.index') }}" class="text-sm font-semibold text-navy-900 underline">← Back to Lawyer Directory</a>
-    <span class="rounded-full px-3 py-1 text-xs font-semibold uppercase {{ $advocate->status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
-        Status: {{ $advocate->status }} • {{ $advocate->registration_number }}
-    </span>
+    <div class="flex flex-wrap items-center gap-2.5">
+        <span class="rounded-full px-3 py-1 text-xs font-semibold uppercase {{ $advocate->status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
+            Status: {{ $advocate->status }} • {{ $advocate->registration_number }}
+        </span>
+        <form method="POST" action="{{ route('admin.lawyers.destroy', $advocate) }}" onsubmit="return confirm('Permanently delete advocate {{ addslashes($advocate->full_name) }} ({{ $advocate->registration_number }})? This cannot be undone.')">
+            @csrf @method('DELETE')
+            <button type="submit" class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">Delete Advocate</button>
+        </form>
+    </div>
 </div>
 
 <div class="grid lg:grid-cols-12 gap-6">

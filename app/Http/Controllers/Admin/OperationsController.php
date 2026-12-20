@@ -8,11 +8,13 @@ use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\ConsentRecord;
 use App\Models\LegalCase;
+use App\Models\Role;
 use App\Models\Task;
 use App\Services\AuditLogger;
 use App\Services\CommunicationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -23,13 +25,23 @@ class OperationsController extends Controller
         abort_unless($request->user()->hasPermission('clients.manage'), 403);
 
         $scope = $request->input('scope', 'converted');
+        if (! in_array($scope, ['pending', 'converted', 'all'], true)) {
+            $scope = 'converted';
+        }
 
         $clients = Client::withCount('cases')
-            ->with(['enquiries' => fn ($q) => $q->latest('id')])
-            ->when($scope !== 'all', function ($q) {
+            ->with(['enquiries' => fn ($q) => $q->latest('id'), 'user'])
+            ->when($scope === 'pending', fn ($q) => $q->pendingApproval())
+            ->when($scope === 'converted', function ($q) {
                 $q->where(function ($sub) {
                     $sub->whereHas('enquiries', fn ($e) => $e->where('status', 'converted')->orWhereNotNull('converted_at'))
                         ->orWhereHas('cases');
+
+                    if (Client::hasApprovalColumn()) {
+                        $sub->orWhere(function ($approvedSub) {
+                            $approvedSub->where('approval_status', 'approved')->whereNotNull('approved_at');
+                        });
+                    }
                 });
             })
             ->when($request->filled('q'), fn ($q) => $q->where(function ($sub) use ($request) {
@@ -38,17 +50,98 @@ class OperationsController extends Controller
                     ->orWhere('email', 'like', $s)
                     ->orWhere('client_code', 'like', $s);
             }))
+            ->when($scope === 'all' && Client::hasApprovalColumn(), fn ($q) => $q->orderByRaw("CASE WHEN approval_status = 'pending' THEN 0 ELSE 1 END"))
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
+        $pendingApprovalCount = Client::pendingApprovalCount();
         $convertedCount = Client::where(function ($q) {
             $q->whereHas('enquiries', fn ($e) => $e->where('status', 'converted')->orWhereNotNull('converted_at'))
                 ->orWhereHas('cases');
+
+            if (Client::hasApprovalColumn()) {
+                $q->orWhere(function ($approvedSub) {
+                    $approvedSub->where('approval_status', 'approved')->whereNotNull('approved_at');
+                });
+            }
         })->count();
         $totalClientsCount = Client::count();
 
-        return view('admin.clients', compact('clients', 'scope', 'convertedCount', 'totalClientsCount'));
+        return view('admin.clients', compact(
+            'clients',
+            'scope',
+            'pendingApprovalCount',
+            'convertedCount',
+            'totalClientsCount'
+        ));
+    }
+
+    public function approveClient(Request $request, Client $client, CommunicationService $comms): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('clients.manage'), 403);
+
+        $client->update([
+            'approval_status' => 'approved',
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+        ]);
+
+        if ($client->user) {
+            $client->user->update(['is_active' => true]);
+            $clientRoleId = Role::where('slug', 'client')->value('id');
+            if ($clientRoleId) {
+                $client->user->roles()->syncWithoutDetaching([$clientRoleId]);
+            }
+        }
+
+        $rendered = $comms->renderTemplate('client_approved', [
+            'full_name' => $client->full_name,
+            'client_code' => $client->client_code,
+        ]);
+
+        $comms->sendEmail(
+            $client->email,
+            $rendered['subject'],
+            $rendered['email_body'],
+            $client->full_name,
+            'client_approved',
+            "client-approved-{$client->id}",
+            $client
+        );
+
+        AuditLogger::log('client_approved', Client::class, $client->id, "Client {$client->client_code} approved by {$request->user()->email}.");
+
+        return back()->with('status', "Client {$client->full_name} ({$client->client_code}) has been approved and can now log in.");
+    }
+
+    public function rejectClient(Request $request, Client $client, CommunicationService $comms): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('clients.manage'), 403);
+
+        $client->update([
+            'approval_status' => 'rejected',
+            'approved_by' => $request->user()->id,
+            'approved_at' => null,
+        ]);
+
+        if ($client->user) {
+            $client->user->update(['is_active' => false]);
+        }
+
+        $comms->sendEmail(
+            $client->email,
+            "Client Registration Update ({$client->client_code}) - CYM Legal Associates",
+            "Dear {$client->full_name},\n\nThank you for your interest in CYM Legal Associates. At this time, your Client Portal registration ({$client->client_code}) could not be approved automatically.\n\nPlease contact our desk for further assistance.\n\nRegards,\nCYM Legal Associates (Chavda • Yagnik • Modi)",
+            $client->full_name,
+            'client_rejected',
+            "client-rejected-{$client->id}",
+            $client
+        );
+
+        AuditLogger::log('client_rejected', Client::class, $client->id, "Client {$client->client_code} declined by {$request->user()->email}.");
+
+        return back()->with('status', "Client {$client->full_name} ({$client->client_code}) has been declined and login remains blocked.");
     }
 
     public function storeClient(Request $request): RedirectResponse
@@ -107,6 +200,33 @@ class OperationsController extends Controller
         AuditLogger::log('client_data_anonymized', Client::class, $client->id, "GDPR/DPDP erasure applied to {$code}.");
 
         return back()->with('status', "Client {$code} personal data anonymized per data retention policy.");
+    }
+
+    public function destroyClient(Request $request, Client $client): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('clients.manage'), 403);
+
+        $code = $client->client_code;
+        $name = $client->full_name;
+        $clientId = $client->id;
+
+        DB::transaction(function () use ($request, $client) {
+            $linkedUser = $client->user;
+
+            $client->enquiries()->update(['client_id' => null]);
+            $client->appointments()->update(['client_id' => null]);
+            $client->consentRecords()->update(['client_id' => null]);
+            $client->delete();
+
+            if ($linkedUser && $linkedUser->id !== $request->user()->id && ! $linkedUser->isAdminStaff() && ! $linkedUser->advocate) {
+                $linkedUser->roles()->detach();
+                $linkedUser->delete();
+            }
+        });
+
+        AuditLogger::log('client_deleted', Client::class, $clientId, "Client {$code} ({$name}) permanently deleted by {$request->user()->email}.");
+
+        return back()->with('status', "Client {$name} ({$code}) has been permanently deleted.");
     }
 
     public function appointments(Request $request): View

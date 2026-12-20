@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class Client extends Model
 {
@@ -13,6 +15,7 @@ class Client extends Model
         'alternative_contact_number', 'country', 'state', 'city', 'address',
         'category', 'preferred_language', 'date_of_birth', 'privacy_consent',
         'marketing_consent', 'whatsapp_consent', 'is_unsubscribed', 'notes',
+        'approval_status', 'approved_by', 'approved_at',
     ];
 
     protected $casts = [
@@ -21,7 +24,37 @@ class Client extends Model
         'marketing_consent' => 'boolean',
         'whatsapp_consent' => 'boolean',
         'is_unsubscribed' => 'boolean',
+        'approved_at' => 'datetime',
     ];
+
+    public static function hasApprovalColumn(): bool
+    {
+        return Schema::hasColumn('clients', 'approval_status');
+    }
+
+    public function scopePendingApproval(Builder $query): Builder
+    {
+        if (static::hasApprovalColumn()) {
+            return $query->where('approval_status', 'pending');
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
+    public static function pendingApprovalCount(): int
+    {
+        return static::pendingApproval()->count();
+    }
+
+    public function isPendingApproval(): bool
+    {
+        return ($this->approval_status ?? 'approved') === 'pending';
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
 
     public function user(): BelongsTo
     {

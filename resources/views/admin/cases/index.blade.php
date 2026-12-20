@@ -4,10 +4,10 @@
 @section('heading', 'Case Management')
 
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-4">
-    <form method="GET" class="flex gap-2 text-sm">
-        <input type="text" name="q" value="{{ request('q') }}" placeholder="Case ID, Case #, Title..." class="rounded border border-slate-300 px-3 py-1.5">
-        <select name="status" class="rounded border border-slate-300 px-3 py-1.5">
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <form method="GET" class="flex flex-wrap items-center gap-2 text-sm w-full lg:w-auto">
+        <input type="text" name="q" value="{{ request('q') }}" placeholder="Case ID, Case #, Title..." class="rounded border border-slate-300 px-3 py-1.5 w-full sm:w-auto min-w-[180px] flex-1 sm:flex-initial">
+        <select name="status" class="rounded border border-slate-300 px-3 py-1.5 w-full sm:w-auto">
             <option value="">All Statuses</option>
             @foreach(['open','active','pending','hearing_scheduled','completed','closed'] as $st)
                 <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ $st }}</option>
@@ -20,7 +20,7 @@
     @endif
 </div>
 
-<form method="POST" action="{{ route('admin.cases.store') }}" class="card-legal grid sm:grid-cols-4 gap-3 text-sm">
+<form method="POST" action="{{ route('admin.cases.store') }}" class="card-legal grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
     @csrf
     <select name="client_id" required class="input-legal">
         <option value="">Select Client *</option>
@@ -44,11 +44,11 @@
     </select>
     <input type="date" name="next_hearing_date" class="input-legal">
     <input type="text" name="important_deadlines" placeholder="Important Deadlines" class="input-legal">
-    <button type="submit" class="btn-gold sm:col-span-4 w-fit">Create New Case</button>
+    <button type="submit" class="btn-gold sm:col-span-2 lg:col-span-4 w-fit">Create New Case</button>
 </form>
 
 <div class="card-legal overflow-x-auto">
-    <table class="w-full text-sm text-left">
+    <table class="w-full min-w-[700px] text-sm text-left">
         <thead class="border-b border-slate-200 text-slate-500">
             <tr><th class="py-2">Case ID</th><th>Title</th><th>Client</th><th>Advocate</th><th>Status</th><th>Next Hearing</th><th></th></tr>
         </thead>

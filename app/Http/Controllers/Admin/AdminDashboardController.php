@@ -21,9 +21,16 @@ class AdminDashboardController extends Controller
         $stats = [
             'total_enquiries' => Enquiry::count(),
             'unopened_enquiries' => Enquiry::unopenedCount(),
+            'pending_client_signups' => Client::pendingApprovalCount(),
             'total_clients' => Client::where(function ($q) {
                 $q->whereHas('enquiries', fn ($e) => $e->where('status', 'converted')->orWhereNotNull('converted_at'))
                     ->orWhereHas('cases');
+
+                if (Client::hasApprovalColumn()) {
+                    $q->orWhere(function ($approvedSub) {
+                        $approvedSub->where('approval_status', 'approved')->whereNotNull('approved_at');
+                    });
+                }
             })->count(),
             'total_active_cases' => LegalCase::whereIn('current_status', ['open', 'active', 'hearing_scheduled'])->count(),
             'pending_cases' => LegalCase::where('current_status', 'pending')->count(),
@@ -44,8 +51,9 @@ class AdminDashboardController extends Controller
             ->limit(6)
             ->get();
         $pendingAdvocates = Advocate::where('status', 'pending')->latest()->limit(5)->get();
+        $pendingClients = Client::pendingApproval()->latest()->limit(6)->get();
 
-        return view('admin.dashboard', compact('stats', 'recentEnquiries', 'upcomingHearings', 'pendingAdvocates'));
+        return view('admin.dashboard', compact('stats', 'recentEnquiries', 'upcomingHearings', 'pendingAdvocates', 'pendingClients'));
     }
 
     public function reports(Request $request): View

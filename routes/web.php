@@ -54,8 +54,10 @@ Route::get('/blog-legal-updates/{slug}', [PublicSiteController::class, 'blogShow
 // Service Parent Category Detail Page (3-level taxonomy)
 Route::get('/services/{slug}', [PublicSiteController::class, 'serviceCategory'])->name('services.category.show');
 
-// Authentication & 2FA Routes
+// Authentication & Portal Registration Routes
 Route::get('/client-login', [AuthController::class, 'showClientLogin'])->name('client.login');
+Route::get('/client-register', [AuthController::class, 'showClientRegister'])->name('client.register');
+Route::post('/client-register', [AuthController::class, 'registerClient'])->name('client.register.store');
 Route::get('/lawyer-login', [AuthController::class, 'showLawyerLogin'])->name('lawyer.login');
 Route::get('/login', [AuthController::class, 'showAdminLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
@@ -120,7 +122,10 @@ Route::middleware(['auth', 'role:super_admin,administrator,founder_management,se
         // Clients, Appointments & Tasks
         Route::get('/clients', [OperationsController::class, 'clients'])->name('clients.index');
         Route::post('/clients', [OperationsController::class, 'storeClient'])->name('clients.store');
+        Route::post('/clients/{client}/approve', [OperationsController::class, 'approveClient'])->name('clients.approve');
+        Route::post('/clients/{client}/reject', [OperationsController::class, 'rejectClient'])->name('clients.reject');
         Route::post('/clients/{client}/anonymize', [OperationsController::class, 'deleteClientData'])->name('clients.anonymize');
+        Route::delete('/clients/{client}', [OperationsController::class, 'destroyClient'])->name('clients.destroy');
         Route::get('/appointments', [OperationsController::class, 'appointments'])->name('appointments.index');
         Route::post('/appointments', [OperationsController::class, 'storeAppointment'])->name('appointments.store');
         Route::get('/tasks', [OperationsController::class, 'tasks'])->name('tasks.index');
@@ -138,6 +143,7 @@ Route::middleware(['auth', 'role:super_admin,administrator,founder_management,se
         Route::get('/lawyers/{advocate}', [LawyerManagementController::class, 'show'])->name('lawyers.show');
         Route::patch('/lawyers/{advocate}', [LawyerManagementController::class, 'update'])->name('lawyers.update');
         Route::post('/lawyers/{advocate}/verify', [LawyerManagementController::class, 'verify'])->name('lawyers.verify');
+        Route::delete('/lawyers/{advocate}', [LawyerManagementController::class, 'destroy'])->name('lawyers.destroy');
         Route::get('/lawyers/documents/{document}/download', [LawyerManagementController::class, 'downloadDocument'])->name('lawyers.documents.download');
 
         // Seminars & Templates

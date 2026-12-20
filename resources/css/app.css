@@ -120,6 +120,13 @@
     }
 }
 
+.cym-logo-img {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: auto;
+    filter: contrast(1.04);
+    transform: translateZ(0);
+}
+
 @keyframes cymFadeSlide {
     from {
         opacity: 0.25;
@@ -129,4 +136,11 @@
         opacity: 1;
         transform: translateY(0);
     }
+}
+
+.cym-logo-img {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: auto;
+    filter: contrast(1.04);
+    transform: translateZ(0);
 }
