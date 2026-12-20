@@ -318,7 +318,11 @@ class CydPlatformTest extends TestCase
         $this->get(route('login'))->assertOk()->assertSee('/media/' . $logoPath);
         $this->get('/media/' . $logoPath)->assertOk();
 
-        // Footer Social Links: hidden when empty, visible as icon-only when configured
+        // Footer Social Links: hidden when cleared/empty, visible as icon-only when configured
+        foreach (['social_linkedin', 'social_instagram', 'social_facebook', 'social_youtube', 'social_x', 'social_threads', 'social_telegram'] as $sk) {
+            \App\Models\SiteSetting::setValue($sk, null);
+        }
+
         $this->get('/')->assertOk()
             ->assertDontSee('aria-label="LinkedIn"', false)
             ->assertSee(route('website.page', 'family-law'), false);
@@ -404,12 +408,12 @@ class CydPlatformTest extends TestCase
             'url' => '/contact-us',
         ])->assertRedirect();
 
-        $allIds = \App\Models\MenuItem::orderBy('sort_order')->pluck('id')->all();
+        $allIds = \App\Models\MenuItem::where('location', 'header')->orderBy('sort_order')->pluck('id')->all();
         $reversed = array_reverse($allIds);
         $this->postJson(route('admin.menus.reorder'), ['ordered_ids' => $reversed])->assertOk();
 
         $this->get('/')->assertOk()->assertSee('Contact Us Nav');
-        $firstItem = \App\Models\MenuItem::orderBy('sort_order')->firstOrFail();
+        $firstItem = \App\Models\MenuItem::where('location', 'header')->orderBy('sort_order')->firstOrFail();
         $this->assertSame('Contact Us Nav', $firstItem->label);
 
         // Renamed menu URLs resolve cleanly without 404
@@ -839,23 +843,44 @@ class CydPlatformTest extends TestCase
 
     public function test_client_signup_and_portal_login_registration_links(): void
     {
+        $this->get(route('signin'))
+            ->assertOk()
+            ->assertSee('switchLoginPortalTab')
+            ->assertSee('Client Sign Up / Create Account')
+            ->assertSee(route('signup'));
+
         $this->get(route('client.login'))
             ->assertOk()
             ->assertSee('Client Sign Up / Create Account')
-            ->assertSee(route('client.register'));
+            ->assertSee(route('signup'));
 
         $this->get(route('lawyer.login'))
             ->assertOk()
             ->assertSee('Advocate Registration / Sign Up')
-            ->assertSee(route('advocate.register'));
+            ->assertSee(route('signup', ['tab' => 'advocate']));
+
+        $this->get(route('signup'))
+            ->assertOk()
+            ->assertSee('switchSignUpTab')
+            ->assertSee('Create Your Private Client Account')
+            ->assertSee('Client Sign Up')
+            ->assertSee('As Client')
+            ->assertSee('As Advocate')
+            ->assertSee('Submit Advocate Registration');
 
         $this->get(route('client.register'))
             ->assertOk()
-            ->assertSee('Create Your Private Client Account')
-            ->assertSee('Client Sign Up');
+            ->assertSee('As Client')
+            ->assertSee('As Advocate');
+
+        $this->get(route('advocate.register'))
+            ->assertOk()
+            ->assertSee('As Client')
+            ->assertSee('As Advocate');
 
         $response = $this->post(route('client.register.store'), [
             'full_name' => 'Aarav Mehta',
+            'date_of_birth' => '1992-05-14',
             'email' => 'aarav.client@example.com',
             'whatsapp_number' => '+919876501234',
             'country' => 'India',
@@ -867,7 +892,7 @@ class CydPlatformTest extends TestCase
         ]);
 
         // Pending admin approval: client is NOT logged in automatically
-        $response->assertRedirect(route('client.login'));
+        $response->assertRedirect(route('signin'));
         $this->assertGuest();
 
         $user = User::where('email', 'aarav.client@example.com')->first();
@@ -878,6 +903,7 @@ class CydPlatformTest extends TestCase
         $client = \App\Models\Client::where('user_id', $user->id)->first();
         $this->assertNotNull($client);
         $this->assertSame('pending', $client->approval_status);
+        $this->assertSame('1992-05-14', $client->date_of_birth?->format('Y-m-d'));
 
         $this->assertDatabaseHas('email_logs', [
             'recipient_email' => 'aarav.client@example.com',
@@ -956,8 +982,8 @@ class CydPlatformTest extends TestCase
         $this->assertStringContainsString('https://wa.me/', $html);
         $this->assertStringContainsString(route('contact'), $html);
         $this->assertStringContainsString(route('enquiry.create'), $html);
-        $this->assertStringContainsString(route('client.login'), $html);
-        $this->assertStringContainsString(route('lawyer.login'), $html);
+        $this->assertStringContainsString(route('signin'), $html);
+        $this->assertStringContainsString(route('signup'), $html);
         $this->assertStringContainsString(\App\Models\SiteSetting::firmEmail(), $html);
         $this->assertStringContainsString(\App\Models\SiteSetting::firmPhone(), $html);
     }
@@ -965,6 +991,14 @@ class CydPlatformTest extends TestCase
     public function test_admin_can_delete_clients_and_advocates_and_ui_updates(): void
     {
         $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Sign In')
+            ->assertSee('Sign Up')
+            ->assertSee('cym-team-slider')
+            ->assertSee('startAutoIfNeeded')
+            ->assertDontSee('aria-label="Admin Login"', false);
 
         $this->get(route('login'))
             ->assertOk()
@@ -1027,5 +1061,325 @@ class CydPlatformTest extends TestCase
             ->assertRedirect(route('admin.lawyers.index'));
 
         $this->assertDatabaseMissing('advocates', ['id' => $advocate->id]);
+    }
+
+    public function test_seven_social_links_founding_partners_only_and_careers_optional_cv_flow(): void
+    {
+        $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+
+        // Save all 7 social platforms using usernames/handles
+        $this->actingAs($admin)->post(route('admin.profile.social.update'), [
+            'social_linkedin' => 'CYM Legal Associates',
+            'social_instagram' => '@cymlegalassociates',
+            'social_facebook' => '@cymlegalassociates',
+            'social_youtube' => '@cymlegalassociates',
+            'social_x' => '@cymlegalassociates',
+            'social_threads' => '@cymlegalassociates',
+            'social_telegram' => '@cymlegalassociates',
+        ])->assertRedirect(route('admin.profile.edit', ['section' => 'social']));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Careers')
+            ->assertSee('https://www.linkedin.com/company/cym-legal-associates', false)
+            ->assertSee('https://www.instagram.com/cymlegalassociates', false)
+            ->assertSee('https://www.facebook.com/cymlegalassociates', false)
+            ->assertSee('https://www.youtube.com/@cymlegalassociates', false)
+            ->assertSee('https://x.com/cymlegalassociates', false)
+            ->assertSee('https://www.threads.net/@cymlegalassociates', false)
+            ->assertSee('https://t.me/cymlegalassociates', false);
+
+        // About & Founder Leadership pages show only the 3 Founding Partners (not seeded Bar Council advocates)
+        foreach (['/about', '/founder-leadership'] as $founderPath) {
+            $this->get($founderPath)
+                ->assertOk()
+                ->assertSee('Advocate Kiran Chavda')
+                ->assertSee('Advocate Chintan Yagnik')
+                ->assertSee('Advocate Dripalben Modi')
+                ->assertDontSee('Adv. Chirag Desai');
+        }
+
+        // Careers page renders and submits cleanly WITHOUT CV upload (optional)
+        $this->get(route('careers'))
+            ->assertOk()
+            ->assertSee('Careers at CYM Legal Associates')
+            ->assertSee('Optional');
+
+        $this->post(route('career.store'), [
+            'full_name' => 'Rohan Trivedi',
+            'email' => 'rohan.career@example.com',
+            'whatsapp_number' => '+919825011223',
+            'city' => 'Ahmedabad',
+            'position' => 'Legal Associate (Litigation)',
+            'qualification_experience' => 'LL.B., 2 Years',
+            'cover_note' => 'Keen to join litigation practice.',
+        ])->assertRedirect();
+
+        $app = \App\Models\CareerApplication::where('email', 'rohan.career@example.com')->first();
+        $this->assertNotNull($app);
+        $this->assertNull($app->cv_path);
+
+        $this->assertDatabaseHas('email_logs', [
+            'recipient_email' => 'rohan.career@example.com',
+            'template_key' => 'career_acknowledgement',
+        ]);
+        $this->assertDatabaseHas('email_logs', [
+            'template_key' => 'admin_career_alert',
+        ]);
+
+        // Admin views, updates status, and deletes application
+        $this->actingAs($admin)->get(route('admin.careers.index'))
+            ->assertOk()
+            ->assertSee('Rohan Trivedi')
+            ->assertSee('No CV attached');
+
+        $this->patch(route('admin.careers.update', $app), [
+            'status' => 'shortlisted',
+        ])->assertRedirect();
+        $this->assertSame('shortlisted', $app->fresh()->status);
+
+        $this->delete(route('admin.careers.destroy', $app))->assertRedirect();
+        $this->assertDatabaseMissing('career_applications', ['id' => $app->id]);
+    }
+
+    public function test_dynamic_service_counter_approved_advocate_jurisdictions_and_flag_hover_tooltips(): void
+    {
+        $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+
+        $beforeCount = \App\Models\SiteSetting::dynamicServiceCount();
+        $beforeJurisdictions = count(\App\Models\SiteSetting::homeInternationalSupport()['countries']);
+
+        // Adding a new LegalService in backend increments Home counter automatically
+        $cat = \App\Models\ServiceCategory::firstOrFail();
+        $sub = \App\Models\ServiceSubCategory::where('service_category_id', $cat->id)->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.services.store'), [
+            'service_category_id' => $cat->id,
+            'service_sub_category_id' => $sub->id,
+            'title' => 'Dynamic Counter Probe Service',
+            'short_description' => 'Testing dynamic home service counter increment.',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $expectedServiceCount = ($beforeCount + 1) . '+';
+        $this->get('/')->assertOk()->assertSee($expectedServiceCount);
+
+        // Registering a pending Advocate in a new Country (Germany) does NOT add Germany until Admin approves
+        $advocate = \App\Models\Advocate::create([
+            'registration_number' => 'CYM-ADV-DE-001',
+            'full_name' => 'Adv. Hannah Weber',
+            'designation' => 'Advocate',
+            'email' => 'hannah.weber@example.com',
+            'whatsapp_number' => '+491701234567',
+            'educational_qualification' => 'LL.M.',
+            'law_degree' => 'LL.B.',
+            'university_name' => 'Berlin University',
+            'graduation_year' => 2019,
+            'bar_council_enrollment_number' => 'DE/9988/2019',
+            'state_bar_council' => 'Berlin Bar',
+            'country' => 'Germany',
+            'state' => 'Berlin',
+            'city' => 'Berlin',
+            'professional_address' => 'Berlin',
+            'years_of_experience' => 7,
+            'primary_practice_area' => 'Corporate & Business Law',
+            'jurisdictions' => 'Germany, France',
+            'languages_known' => 'English, German',
+            'status' => 'pending',
+        ]);
+
+        $this->get('/')->assertOk()->assertDontSee('title="Germany"', false);
+
+        // Approving advocate automatically adds Germany & France to Jurisdictions counter and flag-only International Support with hover names
+        $this->actingAs($admin)->post(route('admin.lawyers.verify', $advocate), [
+            'action' => 'approve',
+            'verification_notes' => 'Verified.',
+            'is_public_in_directory' => '1',
+        ])->assertRedirect();
+
+        $newJurisdictionCount = count(\App\Models\SiteSetting::homeInternationalSupport()['countries']);
+        $this->assertGreaterThanOrEqual($beforeJurisdictions + 2, $newJurisdictionCount);
+
+        $this->get('/')->assertOk()
+            ->assertSee($newJurisdictionCount . ' Jurisdictions')
+            ->assertSee('title="Germany"', false)
+            ->assertSee('aria-label="Germany"', false)
+            ->assertSee('title="France"', false)
+            ->assertDontSee('India, Portugal, Europe, UK')
+            ->assertDontSee('<div class="text-sm font-bold text-gold-400 group-hover:text-white transition">India</div>', false);
+
+        // About Us Founding Partners automatically displays matching approved Advocate photo if CMS photo_path is empty
+        \Illuminate\Support\Facades\Storage::disk('public')->put('advocates/chavda-test.png', 'fake-png-content');
+        \App\Models\Advocate::create([
+            'registration_number' => 'CYM-ADV-KC-900',
+            'full_name' => 'Adv. Kiran Chavda',
+            'designation' => 'Founding Partner',
+            'email' => 'kiran.chavda.photo@example.com',
+            'whatsapp_number' => '+919800000900',
+            'profile_photo_path' => 'advocates/chavda-test.png',
+            'educational_qualification' => 'LL.B.',
+            'law_degree' => 'LL.B.',
+            'university_name' => 'Gujarat University',
+            'graduation_year' => 2010,
+            'bar_council_enrollment_number' => 'G/900/2010',
+            'state_bar_council' => 'Bar Council of Gujarat',
+            'country' => 'India',
+            'state' => 'Gujarat',
+            'city' => 'Ahmedabad',
+            'professional_address' => 'Ahmedabad',
+            'years_of_experience' => 15,
+            'primary_practice_area' => 'Civil Law',
+            'languages_known' => 'English, Gujarati',
+            'status' => 'approved',
+        ]);
+
+        $this->get('/about-us')->assertOk()
+            ->assertSee('/media/advocates/chavda-test.png', false);
+    }
+
+    public function test_sectors_mega_menu_public_pages_and_admin_cms(): void
+    {
+        $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+
+        // Public homepage mega menu renders Sectors link & seeded 20 industry sectors
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Sectors')
+            ->assertSee('Banking and Financial Services')
+            ->assertSee('Urban Infrastructure, Smart Cities and Public Procurement');
+
+        // Public directory and detail page
+        $this->get('/sectors')
+            ->assertOk()
+            ->assertSee('Agriculture and Forestry')
+            ->assertSee('Technology, Media &amp; Sports', false);
+
+        $this->get('/sectors/banking-and-financial-services')
+            ->assertOk()
+            ->assertSee('Banking and Financial Services')
+            ->assertSee('Book Consultation');
+
+        // Admin CMS CRUD: create, update, and delete sector + verify dynamic service count updates
+        $beforeServiceCount = \App\Models\SiteSetting::dynamicServiceCount();
+
+        $this->actingAs($admin)
+            ->get('/admin/sectors')
+            ->assertOk()
+            ->assertSee('Industry Sectors');
+
+        $this->actingAs($admin)
+            ->post(route('admin.sectors.store'), [
+                'name' => 'Aviation and Aerospace',
+                'slug' => 'aviation-and-aerospace',
+                'short_description' => 'Regulatory, leasing, and cross-border aviation advisory.',
+                'overview_html' => '<p>Comprehensive aviation structuring and DGCA regulatory representation.</p>',
+                'sort_order' => 21,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('admin.sectors.index'));
+
+        $sector = \App\Models\Sector::where('slug', 'aviation-and-aerospace')->firstOrFail();
+        $this->assertSame($beforeServiceCount + 1, \App\Models\SiteSetting::dynamicServiceCount());
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Aviation and Aerospace');
+
+        $this->get('/sectors/aviation-and-aerospace')
+            ->assertOk()
+            ->assertSee('Comprehensive aviation structuring and DGCA regulatory representation.');
+
+        $this->actingAs($admin)
+            ->put(route('admin.sectors.update', $sector), [
+                'name' => 'Aviation & Aerospace Law',
+                'slug' => 'aviation-and-aerospace',
+                'short_description' => 'Updated aviation advisory.',
+                'overview_html' => '<p>Updated aviation advisory content.</p>',
+                'sort_order' => 21,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('admin.sectors.edit', $sector));
+
+        $this->get('/sectors/aviation-and-aerospace')
+            ->assertOk()
+            ->assertSee('Aviation &amp; Aerospace Law', false)
+            ->assertSee('Updated aviation advisory content.');
+
+        $this->actingAs($admin)
+            ->delete(route('admin.sectors.destroy', $sector))
+            ->assertRedirect(route('admin.sectors.index'));
+
+        $this->assertDatabaseMissing('sectors', ['id' => $sector->id]);
+        $this->assertSame($beforeServiceCount, \App\Models\SiteSetting::dynamicServiceCount());
+    }
+
+    public function test_about_us_page_renders_who_we_are_leadership_and_management_structure(): void
+    {
+        foreach (['/about', '/about-us'] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertSee('Who We Are')
+                ->assertSee('Meet Our Founding Partners')
+                ->assertSee('Management Structure')
+                ->assertSee('Why we are unique')
+                ->assertSee('Our Commitment')
+                ->assertSee('We walk the talk')
+                ->assertSee('Client Focus')
+                ->assertSee('Pan-India &amp; International Legal Network', false)
+                ->assertSee('Advocate Kiran Chavda')
+                ->assertSee('Advocate Chintan Yagnik')
+                ->assertSee('Advocate Dripalben Modi');
+        }
+
+        // Admin updates every About Us section + section photo from Pages CMS and verifies live output
+        $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
+        $aboutPage = \App\Models\WebsitePage::where('slug', 'about')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.seo-cms.pages.edit', $aboutPage))
+            ->assertOk()
+            ->assertSee('About Us Page Sections');
+
+        $uniqueImg = UploadedFile::fake()->image('why-unique.png', 600, 400);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.seo-cms.pages.update', $aboutPage), [
+                'about_who_eyebrow' => 'Who We Are CMS',
+                'about_who_heading' => 'Unified Partner-Led Practice CMS',
+                'about_who_secondary_text' => 'Custom secondary philosophy text from admin.',
+                'about_management_eyebrow' => 'Firm Governance',
+                'about_management_heading' => 'Collegial Management Structure',
+                'about_management_body' => 'Managed jointly by Founding Partners.',
+                'about_unique_heading' => 'Why CYM Stands Apart',
+                'about_unique_body' => 'Bespoke unique section body from admin.',
+                'about_unique_image' => $uniqueImg,
+                'about_commitment_heading' => 'Our Pro Bono & Ethical Commitment',
+                'about_commitment_body' => 'Dedicated social responsibility and clarity.',
+                'about_vision_heading' => 'Values In Action',
+                'about_vision_body' => 'Living our values daily for every client.',
+                'about_client_focus_heading' => 'Dedicated Client Focus',
+                'about_client_focus_body' => 'Structured practices and 20 industry sectors.',
+                'about_pillar_titles' => ['Litigation Desk', 'Corporate & Advisory', 'Global NRI Desk', 'Industry Sectors'],
+                'about_pillar_urls' => ['/legal-services', '/our-expertise', '/immigration-services', '/sectors'],
+                'about_pillar_icons' => ['disputes', 'corporate', 'finance', 'sectors'],
+                'about_partner_desk_enabled' => '1',
+                'about_partner_desk_heading' => 'Associated Chambers & Global Desk',
+                'about_partner_desk_body' => 'Coordinated pan-India and international support.',
+            ])
+            ->assertRedirect(route('admin.seo-cms.pages.edit', $aboutPage));
+
+        $updatedSections = \App\Models\SiteSetting::aboutSections();
+        $this->assertNotEmpty($updatedSections['unique_image_path']);
+
+        $this->get('/about-us')
+            ->assertOk()
+            ->assertSee('Unified Partner-Led Practice CMS')
+            ->assertSee('Collegial Management Structure')
+            ->assertSee('Why CYM Stands Apart')
+            ->assertSee('/media/' . $updatedSections['unique_image_path'], false)
+            ->assertSee('Our Pro Bono &amp; Ethical Commitment', false)
+            ->assertSee('Values In Action')
+            ->assertSee('Dedicated Client Focus')
+            ->assertSee('Litigation Desk')
+            ->assertSee('Associated Chambers &amp; Global Desk', false);
     }
 }

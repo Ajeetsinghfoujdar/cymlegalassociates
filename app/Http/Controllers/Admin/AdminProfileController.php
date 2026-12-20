@@ -29,6 +29,9 @@ class AdminProfileController extends Controller
         $socialFacebook = SiteSetting::getValue('social_facebook', '');
         $socialInstagram = SiteSetting::getValue('social_instagram', '');
         $socialYoutube = SiteSetting::getValue('social_youtube', '');
+        $socialX = SiteSetting::getValue('social_x', '');
+        $socialThreads = SiteSetting::getValue('social_threads', '');
+        $socialTelegram = SiteSetting::getValue('social_telegram', '');
         $disclaimer = SiteSetting::disclaimerConfig();
 
         return view('admin.profile', compact(
@@ -44,6 +47,9 @@ class AdminProfileController extends Controller
             'socialFacebook',
             'socialInstagram',
             'socialYoutube',
+            'socialX',
+            'socialThreads',
+            'socialTelegram',
             'disclaimer'
         ));
     }
@@ -126,15 +132,41 @@ class AdminProfileController extends Controller
         );
 
         $validated = $request->validate([
-            'social_linkedin' => ['nullable', 'url', 'max:255'],
-            'social_facebook' => ['nullable', 'url', 'max:255'],
-            'social_instagram' => ['nullable', 'url', 'max:255'],
-            'social_youtube' => ['nullable', 'url', 'max:255'],
+            'social_linkedin' => ['nullable', 'string', 'max:255'],
+            'social_instagram' => ['nullable', 'string', 'max:255'],
+            'social_facebook' => ['nullable', 'string', 'max:255'],
+            'social_youtube' => ['nullable', 'string', 'max:255'],
+            'social_x' => ['nullable', 'string', 'max:255'],
+            'social_threads' => ['nullable', 'string', 'max:255'],
+            'social_telegram' => ['nullable', 'string', 'max:255'],
         ]);
 
-        foreach (['social_linkedin', 'social_facebook', 'social_instagram', 'social_youtube'] as $key) {
-            $value = trim((string) ($validated[$key] ?? ''));
-            SiteSetting::setValue($key, $value !== '' ? $value : null);
+        $normalize = static function (string $key, ?string $raw): ?string {
+            $val = trim((string) $raw);
+            if ($val === '') {
+                return null;
+            }
+            if (preg_match('#^https?://#i', $val)) {
+                return $val;
+            }
+
+            $handle = ltrim($val, '@/');
+            return match ($key) {
+                'social_linkedin' => str_contains($val, 'linkedin.com')
+                    ? 'https://' . ltrim($val, '/')
+                    : 'https://www.linkedin.com/company/' . \Illuminate\Support\Str::slug($handle),
+                'social_instagram' => 'https://www.instagram.com/' . $handle,
+                'social_facebook' => 'https://www.facebook.com/' . $handle,
+                'social_youtube' => 'https://www.youtube.com/@' . $handle,
+                'social_x' => 'https://x.com/' . $handle,
+                'social_threads' => 'https://www.threads.net/@' . $handle,
+                'social_telegram' => 'https://t.me/' . $handle,
+                default => 'https://' . ltrim($val, '/'),
+            };
+        };
+
+        foreach (['social_linkedin', 'social_instagram', 'social_facebook', 'social_youtube', 'social_x', 'social_threads', 'social_telegram'] as $key) {
+            SiteSetting::setValue($key, $normalize($key, $validated[$key] ?? null));
         }
 
         AuditLogger::log('firm_social_updated', SiteSetting::class, null, 'Footer social media links updated.');

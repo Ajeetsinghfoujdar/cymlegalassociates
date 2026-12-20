@@ -40,8 +40,9 @@ class CommunicationService
             'website_url' => url('/'),
             'contact_url' => route('contact'),
             'enquiry_url' => route('enquiry.create'),
-            'client_login_url' => route('client.login'),
-            'lawyer_login_url' => route('lawyer.login'),
+            'client_login_url' => route('signin'),
+            'lawyer_login_url' => route('signin'),
+            'signup_url' => route('signup'),
         ], $variables);
 
         $replace = function (?string $text) use ($variables): string {
@@ -153,8 +154,8 @@ class CommunicationService
             'websiteUrl' => url('/'),
             'contactUrl' => route('contact'),
             'enquiryUrl' => route('enquiry.create'),
-            'clientLoginUrl' => route('client.login'),
-            'lawyerLoginUrl' => route('lawyer.login'),
+            'signInUrl' => route('signin'),
+            'signUpUrl' => route('signup'),
             'office1' => SiteSetting::firmAddress(),
             'office2' => SiteSetting::firmAddress2(),
             'socialLinks' => SiteSetting::socialLinks(),

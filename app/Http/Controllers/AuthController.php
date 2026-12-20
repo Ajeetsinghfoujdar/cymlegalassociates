@@ -18,6 +18,40 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function showSignIn(Request $request): View
+    {
+        $portal = $request->query('portal', 'client');
+        if (! in_array($portal, ['client', 'lawyer', 'admin'], true)) {
+            $portal = 'client';
+        }
+
+        $meta = [
+            'client' => ['title' => 'Client Login', 'subtitle' => 'Access your cases, daily updates, hearing dates, and authorized documents.'],
+            'lawyer' => ['title' => 'Lawyer Login', 'subtitle' => 'Access your advocate profile, assigned cases, daily case updates, and hearings.'],
+            'admin' => ['title' => 'Staff & Admin Login', 'subtitle' => 'Sign in to CYM Legal Associates CRM & Admin Dashboard.'],
+        ][$portal];
+
+        return view('auth.login', [
+            'portalTitle' => $meta['title'],
+            'portalSubtitle' => $meta['subtitle'],
+            'portalType' => $portal,
+        ]);
+    }
+
+    public function showSignUp(Request $request): View
+    {
+        $activeTab = $request->query('tab') === 'advocate' || $request->query('as') === 'advocate' || old('bar_council_enrollment_number') !== null
+            ? 'advocate'
+            : 'client';
+
+        return view('auth.client-register', [
+            'activeTab' => $activeTab,
+            'professionalTitles' => AdvocateRegistrationController::PROFESSIONAL_TITLES,
+            'practiceAreas' => config('cyd.advocate_practice_areas'),
+            'collaborationTypes' => config('cyd.advocate_collaboration_types'),
+        ]);
+    }
+
     public function showClientLogin(): View
     {
         return view('auth.login', [
@@ -36,15 +70,16 @@ class AuthController extends Controller
         ]);
     }
 
-    public function showClientRegister(): View
+    public function showClientRegister(Request $request): View
     {
-        return view('auth.client-register');
+        return $this->showSignUp($request);
     }
 
     public function registerClient(Request $request, CommunicationService $comms): RedirectResponse
     {
         $validated = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
+            'date_of_birth' => ['required', 'date', 'before:today'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'whatsapp_number' => ['required', 'string', 'max:35'],
             'country' => ['required', 'string', 'max:120'],
@@ -78,6 +113,7 @@ class AuthController extends Controller
                     'user_id' => $user->id,
                     'client_code' => 'CYM-CL-' . date('Y') . '-' . str_pad((string) (Client::max('id') + 1), 4, '0', STR_PAD_LEFT),
                     'full_name' => $user->name,
+                    'date_of_birth' => $validated['date_of_birth'],
                     'whatsapp_number' => $user->whatsapp_number,
                     'country' => trim($validated['country']),
                     'state' => trim($validated['state']),
@@ -124,6 +160,7 @@ class AuthController extends Controller
         $adminBody = "A new client registration has been submitted on CYM Legal Associates and requires admin verification.\n\n"
             . "Client Code: {$client->client_code}\n"
             . "Full Name: {$client->full_name}\n"
+            . "Date of Birth: " . ($client->date_of_birth?->format('d M Y') ?? 'Not provided') . "\n"
             . "Email: {$client->email}\n"
             . "WhatsApp / Mobile: {$client->whatsapp_number}\n"
             . "Location: {$client->city}, {$client->state} ({$client->country})\n"
@@ -142,7 +179,7 @@ class AuthController extends Controller
 
         AuditLogger::log('client_registered_pending', Client::class, $client->id, "Client self-registered (pending approval): {$client->client_code}");
 
-        return redirect()->route('client.login')
+        return redirect()->route('signin')
             ->with('status', "Registration submitted ({$client->client_code}). Your Client Portal account requires admin approval before you can sign in.");
     }
 

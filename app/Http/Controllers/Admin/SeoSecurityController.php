@@ -59,8 +59,9 @@ class SeoSecurityController extends Controller
         $homeInternational = $page->slug === 'home' ? SiteSetting::homeInternationalSupport() : [];
         $homeContact = $page->slug === 'home' ? SiteSetting::homeContactSection() : [];
         $foundingPartners = in_array($page->slug, ['about', 'founder-leadership'], true) ? SiteSetting::foundingPartners() : [];
+        $aboutSections = $page->slug === 'about' ? SiteSetting::aboutSections() : [];
 
-        return view('admin.seo-cms-page-editor', compact('page', 'homeStats', 'homeUnique', 'homeInternational', 'homeContact', 'foundingPartners'));
+        return view('admin.seo-cms-page-editor', compact('page', 'homeStats', 'homeUnique', 'homeInternational', 'homeContact', 'foundingPartners', 'aboutSections'));
     }
 
     public function updatePageSeo(Request $request, WebsitePage $page): RedirectResponse
@@ -125,6 +126,7 @@ class SeoSecurityController extends Controller
             }
             if (! empty($stats)) {
                 SiteSetting::setValue('home_stats_json', json_encode($stats));
+                SiteSetting::setValue('home_stats_locked', '1');
             }
         }
 
@@ -222,6 +224,77 @@ class SeoSecurityController extends Controller
             if (! empty($partners)) {
                 SiteSetting::setValue('founding_partners_json', json_encode($partners));
             }
+        }
+
+        if ($page->slug === 'about' && $request->has('about_management_heading')) {
+            $request->validate([
+                'about_unique_image' => ['nullable', 'image', 'max:4096'],
+                'about_commitment_image' => ['nullable', 'image', 'max:4096'],
+                'about_vision_image' => ['nullable', 'image', 'max:4096'],
+            ]);
+
+            $existingAbout = SiteSetting::aboutSections();
+            $imagePaths = [
+                'about_unique_image' => $existingAbout['unique_image_path'] ?? null,
+                'about_commitment_image' => $existingAbout['commitment_image_path'] ?? null,
+                'about_vision_image' => $existingAbout['vision_image_path'] ?? null,
+            ];
+
+            foreach ($imagePaths as $inputName => $currentPath) {
+                if ($request->boolean("remove_{$inputName}") && $currentPath && Storage::disk('public')->exists($currentPath)) {
+                    Storage::disk('public')->delete($currentPath);
+                    $imagePaths[$inputName] = null;
+                    $currentPath = null;
+                }
+                if ($request->hasFile($inputName)) {
+                    $file = $request->file($inputName);
+                    if ($file && $file->isValid()) {
+                        if ($currentPath && Storage::disk('public')->exists($currentPath)) {
+                            Storage::disk('public')->delete($currentPath);
+                        }
+                        $imagePaths[$inputName] = $file->store('about', 'public');
+                    }
+                }
+            }
+
+            $pillarTitles = $request->input('about_pillar_titles', []);
+            $pillarUrls = $request->input('about_pillar_urls', []);
+            $pillarIcons = $request->input('about_pillar_icons', []);
+            $pillars = [];
+            foreach ($pillarTitles as $idx => $pTitle) {
+                $t = trim((string) $pTitle);
+                if ($t !== '') {
+                    $pillars[] = [
+                        'title' => $t,
+                        'url' => trim((string) ($pillarUrls[$idx] ?? '/legal-services')) ?: '/legal-services',
+                        'icon' => trim((string) ($pillarIcons[$idx] ?? 'corporate')) ?: 'corporate',
+                    ];
+                }
+            }
+
+            SiteSetting::setValue('about_sections_json', json_encode([
+                'who_eyebrow' => trim((string) $request->input('about_who_eyebrow', '')),
+                'who_heading' => trim((string) $request->input('about_who_heading', '')),
+                'who_secondary_text' => trim((string) $request->input('about_who_secondary_text', '')),
+                'management_eyebrow' => trim((string) $request->input('about_management_eyebrow', '')),
+                'management_heading' => trim((string) $request->input('about_management_heading', '')),
+                'management_body' => trim((string) $request->input('about_management_body', '')),
+                'unique_heading' => trim((string) $request->input('about_unique_heading', '')),
+                'unique_body' => trim((string) $request->input('about_unique_body', '')),
+                'unique_image_path' => $imagePaths['about_unique_image'],
+                'commitment_heading' => trim((string) $request->input('about_commitment_heading', '')),
+                'commitment_body' => trim((string) $request->input('about_commitment_body', '')),
+                'commitment_image_path' => $imagePaths['about_commitment_image'],
+                'vision_heading' => trim((string) $request->input('about_vision_heading', '')),
+                'vision_body' => trim((string) $request->input('about_vision_body', '')),
+                'vision_image_path' => $imagePaths['about_vision_image'],
+                'client_focus_heading' => trim((string) $request->input('about_client_focus_heading', '')),
+                'client_focus_body' => trim((string) $request->input('about_client_focus_body', '')),
+                'pillars' => $pillars,
+                'partner_desk_enabled' => $request->boolean('about_partner_desk_enabled'),
+                'partner_desk_heading' => trim((string) $request->input('about_partner_desk_heading', '')),
+                'partner_desk_body' => trim((string) $request->input('about_partner_desk_body', '')),
+            ]));
         }
 
         AuditLogger::log('page_seo_updated', WebsitePage::class, $page->id, "Content & SEO updated for page /{$page->slug}");

@@ -183,8 +183,7 @@ class AdvocateRegistrationController extends Controller
 
         AuditLogger::log('advocate_registered', Advocate::class, $advocate->id, "Advocate registration {$advocate->registration_number} submitted.");
 
-        return redirect()
-            ->route('advocate.register')
+        return back()
             ->with('status', "Registration submitted! Your Registration Number is {$advocate->registration_number}. Our verification team will review your application.");
     }
 }

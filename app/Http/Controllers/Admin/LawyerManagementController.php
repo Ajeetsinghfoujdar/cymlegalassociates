@@ -7,6 +7,7 @@ use App\Models\Advocate;
 use App\Models\AdvocateDocument;
 use App\Models\LegalCase;
 use App\Models\Role;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CommunicationService;
@@ -192,7 +193,7 @@ class LawyerManagementController extends Controller
             $rendered = $comms->renderTemplate('advocate_approved', [
                 'full_name' => $advocate->full_name,
                 'registration_number' => $advocate->registration_number,
-                'login_url' => route('lawyer.login'),
+                'login_url' => route('signin'),
                 'email' => $advocate->email,
                 'temporary_password' => $tempPassword,
             ]);
@@ -239,6 +240,7 @@ class LawyerManagementController extends Controller
         }
 
         AuditLogger::log("advocate_{$validated['action']}", Advocate::class, $advocate->id, "Advocate {$advocate->registration_number} status set to {$advocate->status}.");
+        SiteSetting::setValue('home_stats_locked', '0');
 
         return back()->with('status', "Advocate status updated to {$advocate->status}.");
     }

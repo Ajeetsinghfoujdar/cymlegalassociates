@@ -150,6 +150,7 @@ class OperationsController extends Controller
 
         $validated = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
             'email' => ['required', 'email', 'max:255'],
             'whatsapp_number' => ['required', 'string', 'max:30'],
             'country' => ['required', 'string', 'max:100'],

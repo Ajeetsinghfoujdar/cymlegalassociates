@@ -257,6 +257,142 @@
             </div>
         @endif
 
+        @if($page->slug === 'about' && ! empty($aboutSections))
+            <div class="card-legal space-y-5">
+                <div>
+                    <h2 class="text-lg font-serif font-bold text-navy-900">About Us Page Sections (Who We Are, Management, Editorial &amp; Client Focus)</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Manage every section, heading, paragraph, photo, and service pillar displayed on <strong>/about-us</strong>.</p>
+                </div>
+
+                <!-- Who We Are -->
+                <div class="rounded-xl border border-stone-200 p-4 space-y-3 bg-stone-50/60">
+                    <div class="text-xs font-bold uppercase tracking-wider text-gold-600">1. Who We Are Section</div>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[11px] font-semibold text-zinc-600">Section Eyebrow</label>
+                            <input type="text" name="about_who_eyebrow" value="{{ old('about_who_eyebrow', $aboutSections['who_eyebrow'] ?? '') }}" class="input-legal">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-semibold text-zinc-600">Section Heading</label>
+                            <input type="text" name="about_who_heading" value="{{ old('about_who_heading', $aboutSections['who_heading'] ?? '') }}" class="input-legal font-semibold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-zinc-600">Additional Firm Philosophy Paragraph</label>
+                        <textarea name="about_who_secondary_text" rows="3" class="input-legal">{{ old('about_who_secondary_text', $aboutSections['who_secondary_text'] ?? '') }}</textarea>
+                    </div>
+                </div>
+
+                <!-- Management Structure -->
+                <div class="rounded-xl border border-stone-200 p-4 space-y-3 bg-stone-50/60">
+                    <div class="text-xs font-bold uppercase tracking-wider text-gold-600">2. Management Structure</div>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[11px] font-semibold text-zinc-600">Eyebrow Label</label>
+                            <input type="text" name="about_management_eyebrow" value="{{ old('about_management_eyebrow', $aboutSections['management_eyebrow'] ?? '') }}" class="input-legal">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-semibold text-zinc-600">Heading *</label>
+                            <input type="text" name="about_management_heading" value="{{ old('about_management_heading', $aboutSections['management_heading'] ?? '') }}" required class="input-legal font-semibold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-zinc-600">Management Structure Description *</label>
+                        <textarea name="about_management_body" rows="3" required class="input-legal">{{ old('about_management_body', $aboutSections['management_body'] ?? '') }}</textarea>
+                    </div>
+                </div>
+
+                <!-- Alternating Editorial Feature Blocks -->
+                @foreach([
+                    ['key' => 'unique', 'num' => '3', 'label' => 'Why We Are Unique (Image Left, Text Right)', 'imgField' => 'about_unique_image', 'imgKey' => 'unique_image_path'],
+                    ['key' => 'commitment', 'num' => '4', 'label' => 'Our Commitment (Text Left, Image Right)', 'imgField' => 'about_commitment_image', 'imgKey' => 'commitment_image_path'],
+                    ['key' => 'vision', 'num' => '5', 'label' => 'We Walk The Talk (Image Left, Text Right)', 'imgField' => 'about_vision_image', 'imgKey' => 'vision_image_path'],
+                ] as $block)
+                    @php
+                        $bk = $block['key'];
+                        $curImg = \App\Models\SiteSetting::mediaUrl($aboutSections[$block['imgKey']] ?? null);
+                    @endphp
+                    <div class="rounded-xl border border-stone-200 p-4 space-y-3 bg-stone-50/60">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">{{ $block['num'] }}. {{ $block['label'] }}</span>
+                            @if($curImg)
+                                <img src="{{ $curImg }}" alt="{{ $aboutSections[$bk . '_heading'] ?? '' }}" class="h-12 w-20 object-cover rounded border border-stone-300">
+                            @endif
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-semibold text-zinc-600">Section Heading *</label>
+                            <input type="text" name="about_{{ $bk }}_heading" value="{{ old('about_' . $bk . '_heading', $aboutSections[$bk . '_heading'] ?? '') }}" required class="input-legal font-semibold">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-semibold text-zinc-600">Section Content *</label>
+                            <textarea name="about_{{ $bk }}_body" rows="3" required class="input-legal">{{ old('about_' . $bk . '_body', $aboutSections[$bk . '_body'] ?? '') }}</textarea>
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-3 items-center">
+                            <div>
+                                <label class="text-[11px] font-semibold text-zinc-600">Section Photo (Optional JPG/PNG/WebP)</label>
+                                <input type="file" name="{{ $block['imgField'] }}" accept="image/*" class="input-legal">
+                            </div>
+                            @if($curImg)
+                                <label class="inline-flex items-center gap-2 text-xs text-rose-700 pt-4">
+                                    <input type="checkbox" name="remove_{{ $block['imgField'] }}" value="1">
+                                    <span>Remove uploaded photo</span>
+                                </label>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+
+                <!-- Client Focus & 4 Pillars -->
+                <div class="rounded-xl border border-stone-200 p-4 space-y-3 bg-stone-50/60">
+                    <div class="text-xs font-bold uppercase tracking-wider text-gold-600">6. Client Focus &amp; 4 Icon Pillars</div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-zinc-600">Heading *</label>
+                        <input type="text" name="about_client_focus_heading" value="{{ old('about_client_focus_heading', $aboutSections['client_focus_heading'] ?? '') }}" required class="input-legal font-semibold">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-zinc-600">Description Paragraph *</label>
+                        <textarea name="about_client_focus_body" rows="3" required class="input-legal">{{ old('about_client_focus_body', $aboutSections['client_focus_body'] ?? '') }}</textarea>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-3 pt-2">
+                        @foreach(($aboutSections['pillars'] ?? []) as $pIdx => $pillar)
+                            <div class="rounded-lg border border-stone-200 bg-white p-3 space-y-2">
+                                <div class="text-[11px] font-bold uppercase text-navy-900">Pillar {{ $pIdx + 1 }}</div>
+                                <input type="text" name="about_pillar_titles[]" value="{{ old('about_pillar_titles.' . $pIdx, $pillar['title'] ?? '') }}" placeholder="Pillar Title" class="input-legal !py-1.5 font-semibold">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" name="about_pillar_urls[]" value="{{ old('about_pillar_urls.' . $pIdx, $pillar['url'] ?? '') }}" placeholder="/legal-services" class="input-legal !py-1.5 text-xs">
+                                    <select name="about_pillar_icons[]" class="input-legal !py-1.5 text-xs">
+                                        @foreach(['disputes' => 'Litigation / Disputes', 'corporate' => 'Corporate / Advisory', 'finance' => 'Global / Finance', 'sectors' => 'Industry Sectors'] as $iVal => $iLbl)
+                                            <option value="{{ $iVal }}" @selected(($pillar['icon'] ?? '') === $iVal)>{{ $iLbl }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Pan-India / Network Bottom Band -->
+                <div class="rounded-xl border border-stone-200 p-4 space-y-3 bg-stone-50/60">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gold-600">7. Bottom Institutional / Partner Network Band</span>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-navy-900">
+                            <input type="hidden" name="about_partner_desk_enabled" value="0">
+                            <input type="checkbox" name="about_partner_desk_enabled" value="1" @checked($aboutSections['partner_desk_enabled'] ?? true)>
+                            <span>Show on About Us page</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-zinc-600">Band Heading</label>
+                        <input type="text" name="about_partner_desk_heading" value="{{ old('about_partner_desk_heading', $aboutSections['partner_desk_heading'] ?? '') }}" class="input-legal font-semibold">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-zinc-600">Band Paragraph</label>
+                        <textarea name="about_partner_desk_body" rows="3" class="input-legal">{{ old('about_partner_desk_body', $aboutSections['partner_desk_body'] ?? '') }}</textarea>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <div class="card-legal space-y-4">
             <div class="flex items-center justify-between">
                 <h2 class="text-lg font-serif font-bold text-navy-900">Frequently Asked Questions (FAQs)</h2>

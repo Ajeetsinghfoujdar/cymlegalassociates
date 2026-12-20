@@ -9,6 +9,7 @@ use App\Models\ConsentRecord;
 use App\Models\HomeSlider;
 use App\Models\MenuItem;
 use App\Models\PracticeArea;
+use App\Models\Sector;
 use App\Models\Seminar;
 use App\Models\ServiceCategory;
 use App\Models\SiteSetting;
@@ -47,7 +48,7 @@ class PublicSiteController extends Controller
         $team = Advocate::where('status', 'approved')
             ->where('is_featured_on_website', true)
             ->orderByDesc('years_of_experience')
-            ->limit(6)
+            ->limit(30)
             ->get();
         $successStories = Testimonial::where('is_published', true)
             ->where('client_consent_given', true)
@@ -117,7 +118,20 @@ class PublicSiteController extends Controller
 
         $resolvedSlug = $page->slug;
         $extra = [];
-        if ($resolvedSlug === 'legal-team' || $resolvedSlug === 'founder-leadership') {
+        if ($resolvedSlug === 'about') {
+            $extra['serviceCategories'] = ServiceCategory::where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+            $extra['sectors'] = Sector::where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
+
+            return view('public.about', array_merge(['page' => $page], $extra));
+        }
+
+        if ($resolvedSlug === 'legal-team') {
             $extra['advocates'] = Advocate::where('status', 'approved')->orderByDesc('years_of_experience')->get();
         }
         if ($resolvedSlug === 'our-expertise' || $resolvedSlug === 'legal-services') {
@@ -166,6 +180,31 @@ class PublicSiteController extends Controller
             ->firstOrFail();
 
         return view('public.service-category', compact('category'));
+    }
+
+    public function sectors(): View
+    {
+        $sectors = Sector::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return view('public.sectors', compact('sectors'));
+    }
+
+    public function sector(string $slug): View
+    {
+        $sector = Sector::where('slug', $slug)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $otherSectors = Sector::where('is_active', true)
+            ->where('id', '!=', $sector->id)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return view('public.sector-show', compact('sector', 'otherSectors'));
     }
 
     public function blogShow(string $slug): View

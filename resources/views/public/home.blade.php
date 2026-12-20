@@ -156,13 +156,31 @@
             @endif
             <a href="{{ route('website.page', 'about') }}" class="btn-navy">Explore Our Mission &amp; Vision</a>
         </div>
+        @php
+            $homeStatsLocked = \App\Models\SiteSetting::getValue('home_stats_locked', '0') === '1';
+            $counterCountries = \App\Models\SiteSetting::homeInternationalSupport()['countries'] ?? [];
+        @endphp
         <div id="cym-about-counters" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @foreach(\App\Models\SiteSetting::homeStats() as $idx => $stat)
                 <div class="card-legal border-t-4 {{ $idx === 1 || $idx === 2 ? 'border-t-gold-500' : 'border-t-navy-900' }}">
                     <div class="cym-counter text-2xl sm:text-3xl font-serif font-bold text-navy-900" data-target="{{ $stat['value'] }}">
                         {{ $stat['value'] }}
                     </div>
-                    <div class="text-sm text-zinc-600 mt-1">{{ $stat['label'] }}</div>
+                    @if($idx === 1 && ! $homeStatsLocked && ! empty($counterCountries))
+                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                            @foreach($counterCountries as $cItem)
+                                <span title="{{ $cItem['name'] }}" aria-label="{{ $cItem['name'] }}"
+                                      class="group relative inline-flex items-center justify-center rounded-md border border-stone-200 bg-[#FAF8F3] p-1 hover:border-gold-500 transition cursor-default">
+                                    <x-country-flag :code="$cItem['code'] ?? 'gl'" :name="$cItem['name']" size="sm" />
+                                    <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap rounded bg-navy-950 border border-gold-500/70 px-2 py-0.5 text-[10px] font-bold text-gold-400 shadow-md">
+                                        {{ $cItem['name'] }}
+                                    </span>
+                                </span>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="text-sm text-zinc-600 mt-1">{{ $stat['label'] }}</div>
+                    @endif
                 </div>
             @endforeach
         </div>
@@ -288,51 +306,183 @@
     </div>
 </section>
 
-<!-- Section 4: Meet Our Team -->
+<!-- Section 4: Meet Our Team (Conditional Auto-Run Responsive Slider) -->
 <section class="py-16 bg-white">
-    <div class="max-w-7xl mx-auto px-4">
+    <div id="cym-team-slider" class="max-w-7xl mx-auto px-4">
         <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
                 <h2 class="text-2xl sm:text-3xl font-serif font-bold text-navy-900">Meet Our Team</h2>
                 <p class="text-sm text-zinc-600 mt-1">Verified advocates and legal leadership committed to ethical representation.</p>
             </div>
-            <a href="{{ route('lawyer.network') }}" class="text-sm font-semibold text-navy-900 hover:text-gold-600">Search Lawyer Directory →</a>
+            <div class="flex items-center gap-3">
+                <div id="cym-team-arrows" class="hidden items-center gap-1.5">
+                    <button type="button" onclick="cymTeamStep(-1)" aria-label="Previous team member"
+                            class="w-8 h-8 rounded-full border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-gold-400 hover:border-navy-900 flex items-center justify-center transition font-bold text-base">
+                        ‹
+                    </button>
+                    <button type="button" onclick="cymTeamStep(1)" aria-label="Next team member"
+                            class="w-8 h-8 rounded-full border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-gold-400 hover:border-navy-900 flex items-center justify-center transition font-bold text-base">
+                        ›
+                    </button>
+                </div>
+                <a href="{{ route('lawyer.network') }}" class="text-sm font-semibold text-navy-900 hover:text-gold-600">Search Lawyer Directory →</a>
+            </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            @foreach($team as $member)
-                <div class="card-legal space-y-3">
-                    <div class="flex items-center gap-4">
-                        @php $memberPhoto = \App\Models\SiteSetting::mediaUrl($member->profile_photo_path); @endphp
-                        @if($memberPhoto)
-                            <img src="{{ $memberPhoto }}" alt="{{ $member->full_name }}" class="w-16 h-16 rounded-full object-cover border-2 border-gold-500">
-                        @else
-                            <div class="w-16 h-16 rounded-full bg-navy-900 text-gold-400 flex items-center justify-center font-serif font-bold text-xl border-2 border-gold-500">
-                                {{ strtoupper(substr($member->full_name, 0, 2)) }}
+
+        <div class="overflow-hidden -mx-2.5 sm:-mx-3 py-1">
+            <div id="cym-team-track" class="flex transition-transform duration-700 ease-out will-change-transform">
+                @foreach($team as $member)
+                    <div class="cym-team-slide shrink-0 w-full sm:w-1/2 lg:w-1/3 px-2.5 sm:px-3">
+                        <div class="card-legal !p-0 overflow-hidden h-full flex flex-col">
+                            @php
+                                $memberPhoto = \App\Models\SiteSetting::mediaUrl($member->profile_photo_path);
+                                $cleanMemberName = trim(preg_replace('/^(Adv\.?|Advocate)\s+/i', '', (string) $member->full_name));
+                                $nameParts = preg_split('/\s+/', $cleanMemberName) ?: [];
+                                $memberInitials = strtoupper(substr($nameParts[0] ?? 'C', 0, 1) . substr($nameParts[1] ?? ($nameParts[0] ?? 'M'), 0, 1));
+                            @endphp
+                            @if($memberPhoto)
+                                <div class="relative h-64 sm:h-72 w-full bg-[#FAF8F3] border-b-4 border-gold-500 p-3 flex items-center justify-center overflow-hidden shrink-0">
+                                    <img src="{{ $memberPhoto }}" alt="{{ $member->full_name }}" class="max-h-full max-w-full w-auto h-auto rounded-lg object-contain shadow-sm">
+                                </div>
+                            @else
+                                <div class="relative h-64 sm:h-72 w-full bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 border-b-4 border-gold-500 flex items-center justify-center overflow-hidden shrink-0">
+                                    <div class="w-28 h-28 rounded-full bg-navy-900 text-gold-400 flex items-center justify-center font-serif font-bold text-3xl border-2 border-gold-500 shadow-lg">
+                                        {{ $memberInitials }}
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="p-5 sm:p-6 flex-1 flex flex-col space-y-3">
+                                <div>
+                                    <h3 class="font-bold text-navy-900 text-lg leading-snug">{{ $member->full_name }}</h3>
+                                    <p class="text-sm font-semibold text-gold-600 mt-0.5">{{ $member->designation }}</p>
+                                    <p class="text-xs text-zinc-500 mt-0.5">{{ $member->city }}@if($member->state || $member->country), {{ $member->state ?: $member->country }}@endif</p>
+                                </div>
+                                <div class="text-sm text-zinc-700 space-y-1.5 border-t border-stone-100 pt-3">
+                                    @if($member->educational_qualification)
+                                        <div><strong>Qualifications:</strong> {{ $member->educational_qualification }}</div>
+                                    @elseif($member->specialisation)
+                                        <div><strong>Specialisation:</strong> {{ $member->specialisation }}</div>
+                                    @endif
+                                    <div><strong>Practice Areas:</strong> {{ $member->primary_practice_area }}</div>
+                                    <div><strong>Languages:</strong> {{ $member->languages_known }}</div>
+                                    @if($member->professional_profile)
+                                        <p class="text-zinc-600 pt-1 leading-relaxed">{{ $member->professional_profile }}</p>
+                                    @endif
+                                </div>
                             </div>
-                        @endif
-                        <div>
-                            <h3 class="font-bold text-navy-900">{{ $member->full_name }}</h3>
-                            <p class="text-sm font-semibold text-gold-600">{{ $member->designation }}</p>
-                            <p class="text-xs text-zinc-500">{{ $member->city }}@if($member->state || $member->country), {{ $member->state ?: $member->country }}@endif</p>
                         </div>
                     </div>
-                    <div class="text-sm text-zinc-700 space-y-1 border-t border-stone-100 pt-3">
-                        @if($member->educational_qualification)
-                            <div><strong>Qualifications:</strong> {{ $member->educational_qualification }}</div>
-                        @elseif($member->specialisation)
-                            <div><strong>Specialisation:</strong> {{ $member->specialisation }}</div>
-                        @endif
-                        <div><strong>Practice Areas:</strong> {{ $member->primary_practice_area }}</div>
-                        <div><strong>Languages:</strong> {{ $member->languages_known }}</div>
-                        @if($member->professional_profile)
-                            <p class="text-zinc-600 pt-1">{{ $member->professional_profile }}</p>
-                        @endif
-                    </div>
-                </div>
-            @endforeach
+                @endforeach
+            </div>
         </div>
+
+        <div id="cym-team-dots" class="hidden items-center justify-center gap-2 mt-5"></div>
     </div>
 </section>
+<script>
+(function () {
+    const root = document.getElementById('cym-team-slider');
+    const track = document.getElementById('cym-team-track');
+    const arrows = document.getElementById('cym-team-arrows');
+    const dotsEl = document.getElementById('cym-team-dots');
+    if (!root || !track) return;
+
+    const slides = track.querySelectorAll('.cym-team-slide');
+    let index = 0;
+    let timer = null;
+
+    function getPerView() {
+        if (window.innerWidth >= 1024) return 3;
+        if (window.innerWidth >= 640) return 2;
+        return 1;
+    }
+
+    function getMaxIndex() {
+        return Math.max(0, slides.length - getPerView());
+    }
+
+    function stopAuto() {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    function renderDots(maxIndex) {
+        if (!dotsEl) return;
+        dotsEl.innerHTML = '';
+        if (maxIndex <= 0) {
+            dotsEl.classList.add('hidden');
+            dotsEl.classList.remove('flex');
+            return;
+        }
+        dotsEl.classList.remove('hidden');
+        dotsEl.classList.add('flex');
+        for (let i = 0; i <= maxIndex; i++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('aria-label', 'Go to team slide ' + (i + 1));
+            btn.className = 'h-2 rounded-full transition-all ' + (i === index ? 'w-6 bg-gold-500' : 'w-2 bg-stone-300 hover:bg-stone-400');
+            btn.addEventListener('click', () => cymTeamGoTo(i));
+            dotsEl.appendChild(btn);
+        }
+    }
+
+    function applyTransform() {
+        const perView = getPerView();
+        const maxIndex = getMaxIndex();
+        if (index > maxIndex) index = 0;
+        if (index < 0) index = maxIndex;
+
+        const stepPercent = 100 / perView;
+        track.style.transform = 'translateX(-' + (index * stepPercent) + '%)';
+
+        if (arrows) {
+            arrows.classList.toggle('hidden', maxIndex <= 0);
+            arrows.classList.toggle('flex', maxIndex > 0);
+        }
+        renderDots(maxIndex);
+    }
+
+    window.cymTeamGoTo = function (nextIndex) {
+        const maxIndex = getMaxIndex();
+        if (maxIndex <= 0) {
+            index = 0;
+            applyTransform();
+            return;
+        }
+        if (nextIndex > maxIndex) {
+            index = 0;
+        } else if (nextIndex < 0) {
+            index = maxIndex;
+        } else {
+            index = nextIndex;
+        }
+        applyTransform();
+    };
+
+    window.cymTeamStep = function (delta) {
+        window.cymTeamGoTo(index + delta);
+    };
+
+    function startAutoIfNeeded() {
+        stopAuto();
+        applyTransform();
+        if (getMaxIndex() > 0) {
+            timer = setInterval(() => window.cymTeamStep(1), 4500);
+        }
+    }
+
+    root.addEventListener('mouseenter', stopAuto);
+    root.addEventListener('mouseleave', startAutoIfNeeded);
+    root.addEventListener('touchstart', stopAuto, { passive: true });
+    root.addEventListener('touchend', startAutoIfNeeded, { passive: true });
+    window.addEventListener('resize', startAutoIfNeeded);
+
+    startAutoIfNeeded();
+})();
+</script>
 
 <!-- Section 5: International Support -->
 @php $intlSection = \App\Models\SiteSetting::homeInternationalSupport(); @endphp
@@ -340,97 +490,21 @@
     <div class="max-w-7xl mx-auto px-4">
         <h2 class="text-2xl sm:text-3xl font-serif font-bold text-gold-400 mb-3">{{ $intlSection['heading'] }}</h2>
         <p class="text-sm text-stone-300 mb-8 max-w-2xl">{{ $intlSection['subheading'] }}</p>
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 text-center">
+        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3 sm:gap-4 text-center">
             @foreach($intlSection['countries'] as $item)
                 @php
                     $rawSlug = ltrim((string) ($item['slug'] ?? 'immigration-services'), '/');
                     $countryHref = (str_starts_with($rawSlug, 'http://') || str_starts_with($rawSlug, 'https://')) ? $rawSlug : url('/' . $rawSlug);
                     $flagCode = strtolower((string) ($item['code'] ?? ''));
                 @endphp
-                <a href="{{ $countryHref }}" class="rounded-xl bg-navy-800 border border-gold-500/30 p-4 flex flex-col items-center justify-center gap-2.5 hover:border-gold-400 transition group">
-                    @if($item['code'] === 'in')
-                        <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
-                            <rect width="36" height="8" fill="#FF9933"/>
-                            <rect y="8" width="36" height="8" fill="#FFFFFF"/>
-                            <rect y="16" width="36" height="8" fill="#138808"/>
-                            <circle cx="18" cy="12" r="2.8" fill="none" stroke="#000080" stroke-width="0.9"/>
-                            <circle cx="18" cy="12" r="0.7" fill="#000080"/>
-                        </svg>
-                    @elseif($item['code'] === 'pt')
-                        <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
-                            <rect width="14" height="24" fill="#006600"/>
-                            <rect x="14" width="22" height="24" fill="#FF0000"/>
-                            <circle cx="14" cy="12" r="4.2" fill="#FFCC00" stroke="#003399" stroke-width="0.8"/>
-                        </svg>
-                    @elseif($item['code'] === 'eu')
-                        <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
-                            <rect width="36" height="24" fill="#003399"/>
-                            <circle cx="18" cy="6" r="0.9" fill="#FFCC00"/>
-                            <circle cx="21" cy="6.8" r="0.9" fill="#FFCC00"/>
-                            <circle cx="23.2" cy="9" r="0.9" fill="#FFCC00"/>
-                            <circle cx="24" cy="12" r="0.9" fill="#FFCC00"/>
-                            <circle cx="23.2" cy="15" r="0.9" fill="#FFCC00"/>
-                            <circle cx="21" cy="17.2" r="0.9" fill="#FFCC00"/>
-                            <circle cx="18" cy="18" r="0.9" fill="#FFCC00"/>
-                            <circle cx="15" cy="17.2" r="0.9" fill="#FFCC00"/>
-                            <circle cx="12.8" cy="15" r="0.9" fill="#FFCC00"/>
-                            <circle cx="12" cy="12" r="0.9" fill="#FFCC00"/>
-                            <circle cx="12.8" cy="9" r="0.9" fill="#FFCC00"/>
-                            <circle cx="15" cy="6.8" r="0.9" fill="#FFCC00"/>
-                        </svg>
-                    @elseif($item['code'] === 'gb')
-                        <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
-                            <rect width="36" height="24" fill="#012169"/>
-                            <path d="M0,0 L36,24 M36,0 L0,24" stroke="#FFFFFF" stroke-width="4"/>
-                            <path d="M0,0 L36,24 M36,0 L0,24" stroke="#C8102E" stroke-width="2"/>
-                            <path d="M18,0 V24 M0,12 H36" stroke="#FFFFFF" stroke-width="6.5"/>
-                            <path d="M18,0 V24 M0,12 H36" stroke="#C8102E" stroke-width="3.8"/>
-                        </svg>
-                    @elseif($item['code'] === 'us')
-                        <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
-                            <rect width="36" height="24" fill="#FFFFFF"/>
-                            <rect y="0" width="36" height="2" fill="#B22234"/>
-                            <rect y="4" width="36" height="2" fill="#B22234"/>
-                            <rect y="8" width="36" height="2" fill="#B22234"/>
-                            <rect y="12" width="36" height="2" fill="#B22234"/>
-                            <rect y="16" width="36" height="2" fill="#B22234"/>
-                            <rect y="20" width="36" height="2" fill="#B22234"/>
-                            <rect width="16" height="13" fill="#3C3B6E"/>
-                            <circle cx="4" cy="3.5" r="0.8" fill="#FFFFFF"/>
-                            <circle cx="8" cy="3.5" r="0.8" fill="#FFFFFF"/>
-                            <circle cx="12" cy="3.5" r="0.8" fill="#FFFFFF"/>
-                            <circle cx="6" cy="6.5" r="0.8" fill="#FFFFFF"/>
-                            <circle cx="10" cy="6.5" r="0.8" fill="#FFFFFF"/>
-                            <circle cx="4" cy="9.5" r="0.8" fill="#FFFFFF"/>
-                            <circle cx="8" cy="9.5" r="0.8" fill="#FFFFFF"/>
-                            <circle cx="12" cy="9.5" r="0.8" fill="#FFFFFF"/>
-                        </svg>
-                    @elseif($item['code'] === 'ca')
-                        <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
-                            <rect width="9" height="24" fill="#FF0000"/>
-                            <rect x="9" width="18" height="24" fill="#FFFFFF"/>
-                            <rect x="27" width="9" height="24" fill="#FF0000"/>
-                            <path d="M18,5 L19.5,9.5 L23,8.5 L21,12 L23.5,14 L19,14.5 L18.5,18.5 H17.5 L17,14.5 L12.5,14 L15,12 L13,8.5 L16.5,9.5 Z" fill="#FF0000"/>
-                        </svg>
-                    @elseif($flagCode === 'au')
-                        <svg class="w-11 h-7 rounded shadow-sm ring-1 ring-white/20" viewBox="0 0 36 24" aria-hidden="true">
-                            <rect width="36" height="24" fill="#00008B"/>
-                            <rect width="16" height="11" fill="#012169"/>
-                            <path d="M0,0 L16,11 M16,0 L0,11" stroke="#FFFFFF" stroke-width="2"/>
-                            <path d="M8,0 V11 M0,5.5 H16" stroke="#FFFFFF" stroke-width="3.2"/>
-                            <path d="M8,0 V11 M0,5.5 H16" stroke="#C8102E" stroke-width="1.8"/>
-                            <circle cx="8" cy="17" r="1.6" fill="#FFFFFF"/>
-                            <circle cx="27" cy="6" r="1" fill="#FFFFFF"/>
-                            <circle cx="31" cy="10" r="1" fill="#FFFFFF"/>
-                            <circle cx="24" cy="12" r="1" fill="#FFFFFF"/>
-                            <circle cx="28" cy="16" r="1" fill="#FFFFFF"/>
-                        </svg>
-                    @else
-                        <div class="w-11 h-7 rounded bg-navy-950 border border-gold-500/40 flex items-center justify-center text-[11px] font-bold uppercase text-gold-400">
-                            {{ strtoupper($flagCode ?: substr($item['name'] ?? 'GL', 0, 2)) }}
-                        </div>
-                    @endif
-                    <div class="text-sm font-bold text-gold-400 group-hover:text-white transition">{{ $item['name'] }}</div>
+                <a href="{{ $countryHref }}"
+                   title="{{ $item['name'] }}"
+                   aria-label="{{ $item['name'] }}"
+                   class="group relative rounded-xl bg-navy-800 border border-gold-500/30 p-4 sm:p-5 flex items-center justify-center hover:border-gold-400 hover:-translate-y-0.5 transition">
+                    <x-country-flag :code="$flagCode" :name="$item['name']" size="md" />
+                    <span class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 absolute -bottom-3 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap rounded-md bg-navy-950 border border-gold-500/70 px-2.5 py-0.5 text-[11px] font-bold text-gold-400 shadow-lg">
+                        {{ $item['name'] }}
+                    </span>
                 </a>
             @endforeach
         </div>

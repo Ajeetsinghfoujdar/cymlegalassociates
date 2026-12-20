@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LegalService;
 use App\Models\ServiceCategory;
 use App\Models\ServiceSubCategory;
+use App\Models\SiteSetting;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,6 +107,7 @@ class ServiceCatalogController extends Controller
         ]);
 
         AuditLogger::log('legal_service_created', LegalService::class, $service->id, "Created service '{$service->title}'");
+        SiteSetting::setValue('home_stats_locked', '0');
 
         return redirect()->route('admin.services.index')
             ->with('status', "Service '{$service->title}' created successfully.");
@@ -219,6 +221,7 @@ class ServiceCatalogController extends Controller
         ]);
 
         AuditLogger::log('service_category_created', ServiceCategory::class, $category->id, "Created parent category '{$category->name}'");
+        SiteSetting::setValue('home_stats_locked', '0');
 
         return redirect()->route('admin.services.categories')->with('status', "Parent Category '{$category->name}' added.");
     }

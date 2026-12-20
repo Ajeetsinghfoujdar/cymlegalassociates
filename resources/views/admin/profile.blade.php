@@ -199,24 +199,36 @@
             @csrf
             <h2 class="text-lg font-serif font-bold text-navy-900">Footer Social Media Links</h2>
             <p class="text-xs text-zinc-600">
-                Add your official social profile URLs. Empty fields are automatically hidden on the website; saving a URL shows its icon in the website footer.
+                Add your official social profile URLs or @usernames (empty fields are hidden automatically on the website &amp; email footer).
             </p>
             <div class="grid sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">LinkedIn URL</label>
-                    <input type="url" name="social_linkedin" value="{{ old('social_linkedin', $socialLinkedin) }}" placeholder="https://linkedin.com/company/..." class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">LinkedIn (URL or Company Name)</label>
+                    <input type="text" name="social_linkedin" value="{{ old('social_linkedin', $socialLinkedin) }}" placeholder="https://www.linkedin.com/company/cym-legal-associates" class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">Facebook URL</label>
-                    <input type="url" name="social_facebook" value="{{ old('social_facebook', $socialFacebook) }}" placeholder="https://facebook.com/..." class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">Instagram (URL or @username)</label>
+                    <input type="text" name="social_instagram" value="{{ old('social_instagram', $socialInstagram) }}" placeholder="@cymlegalassociates or https://instagram.com/..." class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">Instagram URL</label>
-                    <input type="url" name="social_instagram" value="{{ old('social_instagram', $socialInstagram) }}" placeholder="https://instagram.com/..." class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">Facebook (URL or @username)</label>
+                    <input type="text" name="social_facebook" value="{{ old('social_facebook', $socialFacebook) }}" placeholder="@cymlegalassociates or https://facebook.com/..." class="input-legal">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-zinc-600">YouTube URL</label>
-                    <input type="url" name="social_youtube" value="{{ old('social_youtube', $socialYoutube) }}" placeholder="https://youtube.com/@..." class="input-legal">
+                    <label class="text-xs font-semibold text-zinc-600">YouTube (URL or @username)</label>
+                    <input type="text" name="social_youtube" value="{{ old('social_youtube', $socialYoutube) }}" placeholder="@cymlegalassociates or https://youtube.com/@..." class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">X / Twitter (URL or @username)</label>
+                    <input type="text" name="social_x" value="{{ old('social_x', $socialX) }}" placeholder="@cymlegalassociates or https://x.com/..." class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Threads (URL or @username)</label>
+                    <input type="text" name="social_threads" value="{{ old('social_threads', $socialThreads) }}" placeholder="@cymlegalassociates or https://www.threads.net/@..." class="input-legal">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-zinc-600">Telegram (URL or @username)</label>
+                    <input type="text" name="social_telegram" value="{{ old('social_telegram', $socialTelegram) }}" placeholder="@cymlegalassociates or https://t.me/..." class="input-legal">
                 </div>
             </div>
             <button type="submit" class="btn-navy">Save Social Links</button>

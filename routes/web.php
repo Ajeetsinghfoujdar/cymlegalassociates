@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\EnquiryCrmController;
 use App\Http\Controllers\Admin\LawyerManagementController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OperationsController;
+use App\Http\Controllers\Admin\SectorAdminController;
 use App\Http\Controllers\Admin\SeminarCampaignController;
 use App\Http\Controllers\Admin\SeoSecurityController;
 use App\Http\Controllers\Admin\ServiceCatalogController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Admin\SliderController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\AdvocateRegistrationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CareerController;
 use App\Http\Controllers\CaseController;
 use App\Http\Controllers\ClientPortalController;
 use App\Http\Controllers\EnquiryController;
@@ -42,11 +44,13 @@ Route::get('/online-legal-consultation', [EnquiryController::class, 'create'])->
 Route::get('/contact-us', [EnquiryController::class, 'create'])->name('contact');
 Route::post('/enquiries', [EnquiryController::class, 'store'])->name('enquiry.store');
 
-// Seminars
+// Seminars & Careers
 Route::get('/seminars-events', [PublicSiteController::class, 'seminars'])->name('seminars.index');
 Route::get('/seminars/{seminar:slug}', [SeminarController::class, 'show'])->name('seminars.show');
 Route::post('/seminars/{seminar}/register', [SeminarController::class, 'register'])->name('seminars.register');
 Route::post('/seminars/feedback/{registration}', [SeminarController::class, 'submitFeedback'])->name('seminars.feedback');
+Route::get('/careers', [CareerController::class, 'index'])->name('careers');
+Route::post('/careers', [CareerController::class, 'store'])->name('career.store');
 
 // Blog Single Post
 Route::get('/blog-legal-updates/{slug}', [PublicSiteController::class, 'blogShow'])->name('blog.show');
@@ -54,7 +58,13 @@ Route::get('/blog-legal-updates/{slug}', [PublicSiteController::class, 'blogShow
 // Service Parent Category Detail Page (3-level taxonomy)
 Route::get('/services/{slug}', [PublicSiteController::class, 'serviceCategory'])->name('services.category.show');
 
+// Sectors Mega Menu & Dedicated Pages
+Route::get('/sectors', [PublicSiteController::class, 'sectors'])->name('sectors.index');
+Route::get('/sectors/{slug}', [PublicSiteController::class, 'sector'])->name('sectors.show');
+
 // Authentication & Portal Registration Routes
+Route::get('/sign-in', [AuthController::class, 'showSignIn'])->name('signin');
+Route::get('/sign-up', [AuthController::class, 'showSignUp'])->name('signup');
 Route::get('/client-login', [AuthController::class, 'showClientLogin'])->name('client.login');
 Route::get('/client-register', [AuthController::class, 'showClientRegister'])->name('client.register');
 Route::post('/client-register', [AuthController::class, 'registerClient'])->name('client.register.store');
@@ -146,12 +156,16 @@ Route::middleware(['auth', 'role:super_admin,administrator,founder_management,se
         Route::delete('/lawyers/{advocate}', [LawyerManagementController::class, 'destroy'])->name('lawyers.destroy');
         Route::get('/lawyers/documents/{document}/download', [LawyerManagementController::class, 'downloadDocument'])->name('lawyers.documents.download');
 
-        // Seminars & Templates
+        // Seminars, Careers & Templates
         Route::get('/seminars', [SeminarCampaignController::class, 'seminars'])->name('seminars.index');
         Route::post('/seminars', [SeminarCampaignController::class, 'storeSeminar'])->name('seminars.store');
         Route::get('/seminars/{seminar}/participants', [SeminarCampaignController::class, 'exportSeminarParticipants'])->name('seminars.participants');
         Route::post('/seminars/{seminar}/reminders', [SeminarCampaignController::class, 'sendSeminarReminders'])->name('seminars.reminders');
         Route::patch('/templates/{template}', [SeminarCampaignController::class, 'updateTemplate'])->name('templates.update');
+        Route::get('/careers', [CareerController::class, 'adminIndex'])->name('careers.index');
+        Route::patch('/careers/{application}', [CareerController::class, 'updateStatus'])->name('careers.update');
+        Route::get('/careers/{application}/cv', [CareerController::class, 'downloadCv'])->name('careers.cv');
+        Route::delete('/careers/{application}', [CareerController::class, 'destroy'])->name('careers.destroy');
 
         // WordPress-Style SEO & Content CMS
         Route::get('/seo-cms', [SeoSecurityController::class, 'seoCms'])->name('seo-cms.index');
@@ -177,6 +191,14 @@ Route::middleware(['auth', 'role:super_admin,administrator,founder_management,se
 
         // WordPress-Style Services Catalog (Parent Categories -> Sub Categories -> Services)
         Route::get('/services', [ServiceCatalogController::class, 'index'])->name('services.index');
+
+        // WordPress-Style Industry Sectors CRUD (4-column Mega Menu & Public Sector Pages)
+        Route::get('/sectors', [SectorAdminController::class, 'index'])->name('sectors.index');
+        Route::get('/sectors/create', [SectorAdminController::class, 'create'])->name('sectors.create');
+        Route::post('/sectors', [SectorAdminController::class, 'store'])->name('sectors.store');
+        Route::get('/sectors/{sector}/edit', [SectorAdminController::class, 'edit'])->name('sectors.edit');
+        Route::put('/sectors/{sector}', [SectorAdminController::class, 'update'])->name('sectors.update');
+        Route::delete('/sectors/{sector}', [SectorAdminController::class, 'destroy'])->name('sectors.destroy');
         Route::get('/services/create', [ServiceCatalogController::class, 'createService'])->name('services.create');
         Route::post('/services', [ServiceCatalogController::class, 'storeService'])->name('services.store');
         Route::get('/services/{service}/edit', [ServiceCatalogController::class, 'editService'])->name('services.edit');

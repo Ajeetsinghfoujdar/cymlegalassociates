@@ -212,35 +212,56 @@
             </div>
             <a href="{{ route('enquiry.create') }}" class="btn-navy !text-xs">Consult Our Partners</a>
         </div>
+        @php
+            $advocatePhotos = \App\Models\Advocate::where('status', 'approved')
+                ->whereNotNull('profile_photo_path')
+                ->get(['full_name', 'profile_photo_path']);
+        @endphp
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             @foreach(\App\Models\SiteSetting::foundingPartners() as $partner)
                 @php
-                    $photoUrl = \App\Models\SiteSetting::mediaUrl($partner['photo_path'] ?? null);
+                    $rawPhotoPath = $partner['photo_path'] ?? null;
+                    if (! $rawPhotoPath) {
+                        $wordsAll = preg_split('/\s+/', trim(str_ireplace('Advocate', '', $partner['name']))) ?: [];
+                        $lastName = end($wordsAll) ?: '';
+                        $firstName = $wordsAll[0] ?? '';
+                        $matchedAdv = $advocatePhotos->first(function ($a) use ($lastName, $firstName) {
+                            $advName = strtolower((string) $a->full_name);
+                            return ($lastName !== '' && str_contains($advName, strtolower($lastName)))
+                                || ($firstName !== '' && str_contains($advName, strtolower($firstName)));
+                        });
+                        $rawPhotoPath = $matchedAdv?->profile_photo_path;
+                    }
+                    $photoUrl = \App\Models\SiteSetting::mediaUrl($rawPhotoPath);
                     $words = preg_split('/\s+/', trim(str_ireplace('Advocate', '', $partner['name'])));
                     $initials = strtoupper(substr($words[0] ?? 'C', 0, 1) . substr($words[1] ?? 'M', 0, 1));
                 @endphp
-                <div class="card-legal border-t-4 border-t-gold-500 hover:-translate-y-1 hover:shadow-lg transition-all duration-200 flex flex-col justify-between space-y-4">
-                    <div class="flex flex-col items-center text-center space-y-3">
-                        @if($photoUrl)
-                            <img src="{{ $photoUrl }}" alt="{{ $partner['name'] }}" class="w-28 h-28 rounded-full object-cover border-2 border-gold-500 shadow-md">
-                        @else
+                <div class="card-legal !p-0 overflow-hidden border-t-4 border-t-gold-500 hover:-translate-y-1 hover:shadow-lg transition-all duration-200 flex flex-col">
+                    @if($photoUrl)
+                        <div class="relative h-60 sm:h-64 w-full bg-[#FAF8F3] border-b-2 border-gold-500/60 p-3 flex items-center justify-center overflow-hidden shrink-0">
+                            <img src="{{ $photoUrl }}" alt="{{ $partner['name'] }}" class="max-h-full max-w-full w-auto h-auto rounded-lg object-contain shadow-sm">
+                        </div>
+                    @else
+                        <div class="relative h-60 sm:h-64 w-full bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 border-b-2 border-gold-500/60 flex items-center justify-center overflow-hidden shrink-0">
                             <div class="w-28 h-28 rounded-full bg-navy-900 text-gold-400 border-2 border-gold-500 flex items-center justify-center font-serif font-bold text-3xl shadow-md">
                                 {{ $initials }}
                             </div>
-                        @endif
-                        <div>
+                        </div>
+                    @endif
+                    <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
+                        <div class="text-center space-y-1.5">
                             <h3 class="font-bold text-navy-950 text-lg">{{ $partner['name'] }}</h3>
-                            <div class="text-xs font-semibold text-gold-600 uppercase tracking-wider mt-0.5">{{ $partner['designation'] }}</div>
+                            <div class="text-xs font-semibold text-gold-600 uppercase tracking-wider">{{ $partner['designation'] }}</div>
                             @if(!empty($partner['experience']))
-                                <span class="inline-block mt-2 rounded-full bg-navy-900/5 border border-stone-200 px-3.5 py-1 text-xs font-semibold text-navy-900">
+                                <span class="inline-block mt-1 rounded-full bg-navy-900/5 border border-stone-200 px-3.5 py-1 text-xs font-semibold text-navy-900">
                                     {{ $partner['experience'] }}
                                 </span>
                             @endif
                         </div>
+                        <p class="text-sm text-zinc-600 leading-relaxed pt-3 border-t border-stone-100">
+                            {{ $partner['description'] }}
+                        </p>
                     </div>
-                    <p class="text-sm text-zinc-600 leading-relaxed pt-3 border-t border-stone-100">
-                        {{ $partner['description'] }}
-                    </p>
                 </div>
             @endforeach
         </div>

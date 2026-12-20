@@ -90,6 +90,7 @@
         @csrf
         <div class="sm:col-span-2 lg:col-span-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Create Direct Walk-In / Retained Client</div>
         <input type="text" name="full_name" placeholder="Full Name *" required class="input-legal">
+        <input type="date" name="date_of_birth" max="{{ date('Y-m-d') }}" title="Date of Birth (Optional)" class="input-legal">
         <input type="email" name="email" placeholder="Email *" required class="input-legal">
         <input type="text" name="whatsapp_number" placeholder="WhatsApp Number *" required class="input-legal">
         <input type="text" name="country" value="India" required class="input-legal">

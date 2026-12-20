@@ -158,15 +158,15 @@
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td width="34%" style="padding:8px 12px;border-bottom:1px solid #f1ece0;font-weight:700;color:#0f172a;">Client Portal Login</td>
+                                            <td width="34%" style="padding:8px 12px;border-bottom:1px solid #f1ece0;font-weight:700;color:#0f172a;">Sign In Portal URL</td>
                                             <td style="padding:8px 12px;border-bottom:1px solid #f1ece0;">
-                                                <a href="{{ $clientLoginUrl ?? url('/client-login') }}" target="_blank" style="color:#0f172a;font-weight:600;text-decoration:underline;word-break:break-all;">{{ $clientLoginUrl ?? url('/client-login') }}</a>
+                                                <a href="{{ $signInUrl ?? url('/sign-in') }}" target="_blank" style="color:#0f172a;font-weight:600;text-decoration:underline;word-break:break-all;">{{ $signInUrl ?? url('/sign-in') }}</a>
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td width="34%" style="padding:8px 12px;font-weight:700;color:#0f172a;">Advocate Portal Login</td>
+                                            <td width="34%" style="padding:8px 12px;font-weight:700;color:#0f172a;">Sign Up / Register URL</td>
                                             <td style="padding:8px 12px;">
-                                                <a href="{{ $lawyerLoginUrl ?? url('/lawyer-login') }}" target="_blank" style="color:#0f172a;font-weight:600;text-decoration:underline;word-break:break-all;">{{ $lawyerLoginUrl ?? url('/lawyer-login') }}</a>
+                                                <a href="{{ $signUpUrl ?? url('/sign-up') }}" target="_blank" style="color:#0f172a;font-weight:600;text-decoration:underline;word-break:break-all;">{{ $signUpUrl ?? url('/sign-up') }}</a>
                                             </td>
                                         </tr>
                                     </table>
