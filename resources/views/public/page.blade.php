@@ -127,9 +127,11 @@
                     <div class="card-legal">
                         <h3 class="font-bold text-navy-900">{{ $member->full_name }}</h3>
                         <div class="text-sm text-gold-600 font-semibold">{{ $member->designation }}</div>
-                        <div class="text-sm text-zinc-600 mt-2">{{ $member->educational_qualification }} • {{ $member->years_of_experience }} yrs exp</div>
-                        <div class="text-sm text-zinc-600">Bar Council: {{ $member->bar_council_enrollment_number }}</div>
-                        <div class="text-sm text-zinc-600">{{ $member->city }}, {{ $member->state }} • {{ $member->languages_known }}</div>
+                        @if($member->educational_qualification)
+                            <div class="text-sm text-zinc-600 mt-2">{{ $member->educational_qualification }}</div>
+                        @endif
+                        <div class="text-sm text-zinc-600 mt-1">{{ $member->primary_practice_area }}</div>
+                        <div class="text-sm text-zinc-600">{{ $member->city }}@if($member->state || $member->country), {{ $member->state ?: $member->country }}@endif • {{ $member->languages_known }}</div>
                     </div>
                 @endforeach
             </div>

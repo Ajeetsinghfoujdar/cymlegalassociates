@@ -822,6 +822,18 @@ class CydPlatformTest extends TestCase
             ->assertSee('Global Legal Desk Updated')
             ->assertSee('UAE')
             ->assertSee('Reach CYM Legal Desk')
-            ->assertSee('Start Consultation');
+            ->assertSee('Start Consultation')
+            ->assertDontSee('Bar Council:')
+            ->assertDontSee('Experience:');
+
+        $this->get(route('lawyer.network'))
+            ->assertOk()
+            ->assertDontSee('yrs exp')
+            ->assertDontSee('Min Years Exp');
+
+        $this->get('/legal-team')
+            ->assertOk()
+            ->assertDontSee('Bar Council:')
+            ->assertDontSee('yrs exp');
     }
 }

@@ -20,7 +20,7 @@
             {!! $page->safeBodyHtml() !!}
         </div>
     @endif
-    <form method="GET" action="{{ route('lawyer.network') }}" class="card-legal grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <form method="GET" action="{{ route('lawyer.network') }}" class="card-legal grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <input type="text" name="state" value="{{ request('state') }}" placeholder="Country or State (e.g. India)" class="input-legal">
         <input type="text" name="city" value="{{ request('city') }}" placeholder="City (e.g. Ahmedabad)" class="input-legal">
         <select name="expertise" class="input-legal">
@@ -29,7 +29,6 @@
                 <option value="{{ $area }}" {{ request('expertise') === $area ? 'selected' : '' }}>{{ $area }}</option>
             @endforeach
         </select>
-        <input type="number" name="min_experience" value="{{ request('min_experience') }}" placeholder="Min Years Exp" class="input-legal">
         <button type="submit" class="btn-navy">Filter Directory</button>
     </form>
 
@@ -38,7 +37,6 @@
             <div class="card-legal space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Verified {{ $advocate->designation ?: 'Advocate' }}</span>
-                    <span class="text-sm text-slate-500">{{ $advocate->years_of_experience }} yrs exp</span>
                 </div>
                 <h2 class="font-bold text-navy-900 text-lg">{{ $advocate->full_name }}</h2>
                 <div class="text-sm font-semibold text-gold-600">

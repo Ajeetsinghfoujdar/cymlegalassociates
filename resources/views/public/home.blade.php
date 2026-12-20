@@ -322,9 +322,7 @@
                         @elseif($member->specialisation)
                             <div><strong>Specialisation:</strong> {{ $member->specialisation }}</div>
                         @endif
-                        <div><strong>Bar Council:</strong> {{ $member->bar_council_enrollment_number }} ({{ $member->state_bar_council }})</div>
                         <div><strong>Practice Areas:</strong> {{ $member->primary_practice_area }}</div>
-                        <div><strong>Experience:</strong> {{ $member->years_of_experience }} Years</div>
                         <div><strong>Languages:</strong> {{ $member->languages_known }}</div>
                         @if($member->professional_profile)
                             <p class="text-zinc-600 pt-1">{{ $member->professional_profile }}</p>
