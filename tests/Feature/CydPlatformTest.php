@@ -1201,10 +1201,15 @@ class CydPlatformTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee($newJurisdictionCount . ' Jurisdictions')
+            ->assertSee('India')
+            ->assertSee('Portugal')
+            ->assertSee('Specialisation:')
+            ->assertSee('Practice Areas:')
+            ->assertSee('Jurisdictions:')
+            ->assertSee('Languages:')
             ->assertSee('title="Germany"', false)
             ->assertSee('aria-label="Germany"', false)
             ->assertSee('title="France"', false)
-            ->assertDontSee('India, Portugal, Europe, UK')
             ->assertDontSee('<div class="text-sm font-bold text-gold-400 group-hover:text-white transition">India</div>', false);
 
         // About Us Founding Partners automatically displays matching approved Advocate photo if CMS photo_path is empty
@@ -1381,5 +1386,17 @@ class CydPlatformTest extends TestCase
             ->assertSee('Dedicated Client Focus')
             ->assertSee('Litigation Desk')
             ->assertSee('Associated Chambers &amp; Global Desk', false);
+
+        // Verify Footer Firm & Policies column renders full links alongside Careers
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('About Us')
+            ->assertSee('Industry Sectors')
+            ->assertSee('Founders &amp; Leadership', false)
+            ->assertSee('Privacy Policy')
+            ->assertSee('Terms &amp; Conditions', false)
+            ->assertSee('Disclaimer')
+            ->assertSee('Careers')
+            ->assertSee('Contact Us');
     }
 }

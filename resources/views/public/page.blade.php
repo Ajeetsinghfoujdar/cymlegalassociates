@@ -124,14 +124,18 @@
         @isset($advocates)
             <div class="grid sm:grid-cols-2 gap-4">
                 @foreach($advocates as $member)
-                    <div class="card-legal">
+                    @php
+                        $memberSpec = $member->specialisation ?: ($member->sub_practice_area ?: ($member->educational_qualification ?: $member->primary_practice_area));
+                        $memberJur = $member->jurisdictions ?: trim(($member->state ? $member->state . ', ' : '') . ($member->country ?: 'India'), ', ');
+                    @endphp
+                    <div class="card-legal space-y-1.5">
                         <h3 class="font-bold text-navy-900">{{ $member->full_name }}</h3>
                         <div class="text-sm text-gold-600 font-semibold">{{ $member->designation }}</div>
-                        @if($member->educational_qualification)
-                            <div class="text-sm text-zinc-600 mt-2">{{ $member->educational_qualification }}</div>
-                        @endif
-                        <div class="text-sm text-zinc-600 mt-1">{{ $member->primary_practice_area }}</div>
-                        <div class="text-sm text-zinc-600">{{ $member->city }}@if($member->state || $member->country), {{ $member->state ?: $member->country }}@endif • {{ $member->languages_known }}</div>
+                        <div class="text-xs text-zinc-500">{{ $member->city }}@if($member->state || $member->country), {{ $member->state ?: $member->country }}@endif</div>
+                        <div class="text-sm text-zinc-600 pt-2 border-t border-stone-100"><strong>Specialisation:</strong> {{ $memberSpec }}</div>
+                        <div class="text-sm text-zinc-600"><strong>Practice Areas:</strong> {{ $member->primary_practice_area }}@if($member->sub_practice_area) • {{ $member->sub_practice_area }}@endif</div>
+                        <div class="text-sm text-zinc-600"><strong>Jurisdictions:</strong> {{ $memberJur }}</div>
+                        <div class="text-sm text-zinc-600"><strong>Languages:</strong> {{ $member->languages_known ?: 'English, Hindi' }}</div>
                     </div>
                 @endforeach
             </div>

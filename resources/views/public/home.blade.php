@@ -167,14 +167,10 @@
                         {{ $stat['value'] }}
                     </div>
                     @if($idx === 1 && ! $homeStatsLocked && ! empty($counterCountries))
-                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                        <div class="flex flex-wrap items-center gap-1.5 mt-2">
                             @foreach($counterCountries as $cItem)
-                                <span title="{{ $cItem['name'] }}" aria-label="{{ $cItem['name'] }}"
-                                      class="group relative inline-flex items-center justify-center rounded-md border border-stone-200 bg-[#FAF8F3] p-1 hover:border-gold-500 transition cursor-default">
-                                    <x-country-flag :code="$cItem['code'] ?? 'gl'" :name="$cItem['name']" size="sm" />
-                                    <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap rounded bg-navy-950 border border-gold-500/70 px-2 py-0.5 text-[10px] font-bold text-gold-400 shadow-md">
-                                        {{ $cItem['name'] }}
-                                    </span>
+                                <span class="inline-flex items-center rounded-md border border-stone-200 bg-[#FAF8F3] px-2 py-0.5 text-xs font-medium text-navy-900">
+                                    {{ $cItem['name'] }}
                                 </span>
                             @endforeach
                         </div>
@@ -352,23 +348,25 @@
                                 </div>
                             @endif
 
+                            @php
+                                $specText = $member->specialisation ?: ($member->sub_practice_area ?: ($member->educational_qualification ?: $member->primary_practice_area));
+                                $jurText = $member->jurisdictions ?: trim(($member->state ? $member->state . ', ' : '') . ($member->country ?: 'India'), ', ');
+                                $bioText = $member->professional_profile ?: ('Advising and representing clients across ' . ($member->specialisation ?: $member->primary_practice_area) . ' matters with structured legal coordination.');
+                            @endphp
                             <div class="p-5 sm:p-6 flex-1 flex flex-col space-y-3">
                                 <div>
                                     <h3 class="font-bold text-navy-900 text-lg leading-snug">{{ $member->full_name }}</h3>
                                     <p class="text-sm font-semibold text-gold-600 mt-0.5">{{ $member->designation }}</p>
                                     <p class="text-xs text-zinc-500 mt-0.5">{{ $member->city }}@if($member->state || $member->country), {{ $member->state ?: $member->country }}@endif</p>
                                 </div>
-                                <div class="text-sm text-zinc-700 space-y-1.5 border-t border-stone-100 pt-3">
-                                    @if($member->educational_qualification)
-                                        <div><strong>Qualifications:</strong> {{ $member->educational_qualification }}</div>
-                                    @elseif($member->specialisation)
-                                        <div><strong>Specialisation:</strong> {{ $member->specialisation }}</div>
-                                    @endif
-                                    <div><strong>Practice Areas:</strong> {{ $member->primary_practice_area }}</div>
-                                    <div><strong>Languages:</strong> {{ $member->languages_known }}</div>
-                                    @if($member->professional_profile)
-                                        <p class="text-zinc-600 pt-1 leading-relaxed">{{ $member->professional_profile }}</p>
-                                    @endif
+                                <div class="text-sm text-zinc-700 space-y-1.5 border-t border-stone-100 pt-3 flex-1 flex flex-col justify-between">
+                                    <div class="space-y-1.5">
+                                        <div><strong>Specialisation:</strong> {{ $specText }}</div>
+                                        <div><strong>Practice Areas:</strong> {{ $member->primary_practice_area }}@if($member->sub_practice_area) • {{ $member->sub_practice_area }}@endif</div>
+                                        <div><strong>Jurisdictions:</strong> {{ $jurText }}</div>
+                                        <div><strong>Languages:</strong> {{ $member->languages_known ?: 'English, Hindi' }}</div>
+                                    </div>
+                                    <p class="text-zinc-600 pt-2 leading-relaxed text-xs sm:text-sm">{{ $bioText }}</p>
                                 </div>
                             </div>
                         </div>

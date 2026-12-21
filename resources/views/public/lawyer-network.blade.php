@@ -45,16 +45,14 @@
                         <span class="text-slate-500 font-normal">• {{ $advocate->sub_practice_area }}</span>
                     @endif
                 </div>
+                @php
+                    $advSpec = $advocate->specialisation ?: ($advocate->sub_practice_area ?: ($advocate->educational_qualification ?: $advocate->primary_practice_area));
+                    $advJur = $advocate->jurisdictions ?: trim(($advocate->state ? $advocate->state . ', ' : '') . ($advocate->country ?: 'India'), ', ');
+                @endphp
                 <div class="text-sm text-slate-600">{{ $advocate->city }}@if($advocate->state || $advocate->country), {{ $advocate->state ?: $advocate->country }}@endif</div>
-                @if($advocate->specialisation)
-                    <div class="text-sm text-slate-600">Specialisation: {{ $advocate->specialisation }}</div>
-                @elseif($advocate->educational_qualification)
-                    <div class="text-sm text-slate-600">Qualification: {{ $advocate->educational_qualification }}</div>
-                @endif
-                @if($advocate->jurisdictions)
-                    <div class="text-sm text-slate-600">Jurisdictions: {{ $advocate->jurisdictions }}</div>
-                @endif
-                <div class="text-sm text-slate-600">Languages: {{ $advocate->languages_known }}</div>
+                <div class="text-sm text-slate-600"><strong>Specialisation:</strong> {{ $advSpec }}</div>
+                <div class="text-sm text-slate-600"><strong>Jurisdictions:</strong> {{ $advJur }}</div>
+                <div class="text-sm text-slate-600"><strong>Languages:</strong> {{ $advocate->languages_known ?: 'English, Hindi' }}</div>
                 @if($advocate->show_contact_in_directory)
                     <div class="text-sm text-navy-900 pt-2 border-t border-slate-100">{{ $advocate->email }}</div>
                 @else

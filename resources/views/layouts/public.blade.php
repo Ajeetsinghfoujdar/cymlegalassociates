@@ -201,61 +201,61 @@
 </main>
 
 <!-- Professional Footer -->
-<footer class="bg-navy-950 text-stone-300 mt-16 border-t-4 border-gold-500">
-    <div class="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
+<footer class="bg-navy-950 text-stone-300 mt-14 border-t-4 border-gold-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
         <div class="space-y-3">
-            <x-cym-logo theme="dark" :compact="false" class="max-w-[250px]" />
-            <p class="text-stone-400 leading-relaxed pt-1">{{ config('cyd.tagline') }}</p>
+            <x-cym-logo theme="dark" :compact="false" class="max-w-[240px]" />
+            <p class="text-stone-400 leading-relaxed pt-1 text-xs sm:text-sm">{{ config('cyd.tagline') }}</p>
             <div class="space-y-1.5 text-xs text-stone-300 leading-relaxed">
                 <p><strong class="text-gold-400">Office 1:</strong> {{ $firmAddress }}</p>
                 @if($firmAddress2 !== '')
                     <p><strong class="text-gold-400">Office 2:</strong> {{ $firmAddress2 }}</p>
                 @endif
             </div>
-            <p class="text-sm">Tel: <a href="tel:{{ preg_replace('/[^0-9+]/', '', $firmPhone) }}" class="hover:text-gold-400">{{ $firmPhone }}</a></p>
-            <p class="text-sm break-all sm:break-words">Email: <a href="mailto:{{ $firmEmail }}" class="hover:text-gold-400">{{ $firmEmail }}</a></p>
+            <p class="text-xs sm:text-sm">Tel: <a href="tel:{{ preg_replace('/[^0-9+]/', '', $firmPhone) }}" class="hover:text-gold-400">{{ $firmPhone }}</a></p>
+            <p class="text-xs sm:text-sm break-all sm:break-words">Email: <a href="mailto:{{ $firmEmail }}" class="hover:text-gold-400">{{ $firmEmail }}</a></p>
             @php $socialLinks = \App\Models\SiteSetting::socialLinks(); @endphp
             @if(!empty($socialLinks))
-                <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                <div class="pt-2 flex flex-wrap items-center gap-2">
                     @if(!empty($socialLinks['linkedin']))
                         <a href="{{ $socialLinks['linkedin'] }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"
-                           class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>
                         </a>
                     @endif
                     @if(!empty($socialLinks['facebook']))
                         <a href="{{ $socialLinks['facebook'] }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"
-                           class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg>
                         </a>
                     @endif
                     @if(!empty($socialLinks['instagram']))
                         <a href="{{ $socialLinks['instagram'] }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"
-                           class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2H16.2C19.4 2 22 4.6 22 7.8V16.2A5.8 5.8 0 0 1 16.2 22H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2M7.6 4A3.6 3.6 0 0 0 4 7.6V16.4C4 18.39 5.61 20 7.6 20H16.4A3.6 3.6 0 0 0 20 16.4V7.6C20 5.61 18.39 4 16.4 4H7.6M17.25 5.5A1.25 1.25 0 0 1 18.5 6.75A1.25 1.25 0 0 1 17.25 8A1.25 1.25 0 0 1 16 6.75A1.25 1.25 0 0 1 17.25 5.5M12 7A5 5 0 0 1 17 12A5 5 0 0 1 12 17A5 5 0 0 1 7 12A5 5 0 0 1 12 7M12 9A3 3 0 0 0 9 12A3 3 0 0 0 12 15A3 3 0 0 0 15 12A3 3 0 0 0 12 9Z"/></svg>
                         </a>
                     @endif
                     @if(!empty($socialLinks['youtube']))
                         <a href="{{ $socialLinks['youtube'] }}" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"
-                           class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M10,15L15.19,12L10,9V15M21.56,7.17C21.69,7.64 21.78,8.27 21.84,9.07C21.91,9.87 21.94,10.56 21.94,11.16L22,12C22,14.19 21.84,15.8 21.56,16.83C21.31,17.73 20.73,18.31 19.83,18.56C19.36,18.69 18.5,18.78 17.18,18.84C15.88,18.91 14.69,18.94 13.59,18.94L12,19C7.81,19 5.2,18.84 4.17,18.56C3.27,18.31 2.69,17.73 2.44,16.83C2.31,16.36 2.22,15.73 2.16,14.93C2.09,14.13 2.06,13.44 2.06,12.84L2,12C2,9.81 2.16,8.2 2.44,7.17C2.69,6.27 3.27,5.69 4.17,5.44C4.64,5.31 5.5,5.22 6.82,5.16C8.12,5.09 9.31,5.06 10.41,5.06L12,5C16.19,5 18.8,5.16 19.83,5.44C20.73,5.69 21.31,6.27 21.56,7.17Z"/></svg>
                         </a>
                     @endif
                     @if(!empty($socialLinks['x']))
                         <a href="{{ $socialLinks['x'] }}" target="_blank" rel="noopener noreferrer" aria-label="X" title="X"
-                           class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                         </a>
                     @endif
                     @if(!empty($socialLinks['threads']))
                         <a href="{{ $socialLinks['threads'] }}" target="_blank" rel="noopener noreferrer" aria-label="Threads" title="Threads"
-                           class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 013.02.142l-.126 1.974c-.914-.14-1.855-.167-2.773-.116-1.878.107-2.99.835-2.93 1.932.047.871.816 1.883 2.753 1.778 1.645-.09 2.681-1.019 2.912-3.226-.732-.243-1.564-.39-2.432-.413l.064-1.998c1.097.035 2.126.224 3.047.556.08-.65.075-1.32-.014-1.995l1.976-.273c.168 1.245.106 2.523-.177 3.719 1.097.694 1.894 1.651 2.313 2.838.798 2.263.52 5.017-1.787 7.277-1.81 1.774-4.01 2.559-7.136 2.58z"/></svg>
                         </a>
                     @endif
                     @if(!empty($socialLinks['telegram']))
                         <a href="{{ $socialLinks['telegram'] }}" target="_blank" rel="noopener noreferrer" aria-label="Telegram" title="Telegram"
-                           class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-navy-700 bg-navy-900 text-stone-200 hover:border-gold-500 hover:text-gold-400 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
                         </a>
                     @endif
@@ -263,10 +263,10 @@
             @endif
         </div>
         <div>
-            <h4 class="text-white font-semibold mb-3">{{ \App\Models\SiteSetting::footerColumnTitle(1) }}</h4>
+            <h4 class="text-white font-semibold pb-2 mb-3 border-b border-navy-800">{{ \App\Models\SiteSetting::footerColumnTitle(1) }}</h4>
             <ul class="space-y-1.5 text-sm">
                 @forelse(\App\Models\MenuItem::itemsFor('footer_col_1') as $fItem)
-                    <li><a href="{{ $fItem->resolvedUrl() }}" @if($fItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif class="hover:text-gold-400">{{ $fItem->label }}</a></li>
+                    <li><a href="{{ $fItem->resolvedUrl() }}" @if($fItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif class="hover:text-gold-400 transition">{{ $fItem->label }}</a></li>
                 @empty
                     <li><a href="{{ route('website.page', 'family-law') }}" class="hover:text-gold-400">Family Law</a></li>
                     <li><a href="{{ route('website.page', 'criminal-law') }}" class="hover:text-gold-400">Criminal Law</a></li>
@@ -279,10 +279,10 @@
             </ul>
         </div>
         <div>
-            <h4 class="text-white font-semibold mb-3">{{ \App\Models\SiteSetting::footerColumnTitle(2) }}</h4>
+            <h4 class="text-white font-semibold pb-2 mb-3 border-b border-navy-800">{{ \App\Models\SiteSetting::footerColumnTitle(2) }}</h4>
             <ul class="space-y-1.5 text-sm">
                 @forelse(\App\Models\MenuItem::itemsFor('footer_col_2') as $fItem)
-                    <li><a href="{{ $fItem->resolvedUrl() }}" @if($fItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif class="hover:text-gold-400">{{ $fItem->label }}</a></li>
+                    <li><a href="{{ $fItem->resolvedUrl() }}" @if($fItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif class="hover:text-gold-400 transition">{{ $fItem->label }}</a></li>
                 @empty
                     <li><a href="{{ route('website.page', 'immigration-services') }}" class="hover:text-gold-400">Immigration Services Overview</a></li>
                     <li><a href="{{ route('website.page', 'portugal-european-immigration') }}" class="hover:text-gold-400">Portugal &amp; European Immigration</a></li>
@@ -294,12 +294,14 @@
             </ul>
         </div>
         <div>
-            <h4 class="text-white font-semibold mb-3">{{ \App\Models\SiteSetting::footerColumnTitle(3) }}</h4>
+            <h4 class="text-white font-semibold pb-2 mb-3 border-b border-navy-800">{{ \App\Models\SiteSetting::footerColumnTitle(3) }}</h4>
             <ul class="space-y-1.5 text-sm">
                 @forelse(\App\Models\MenuItem::itemsFor('footer_col_3') as $fItem)
-                    <li><a href="{{ $fItem->resolvedUrl() }}" @if($fItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif class="hover:text-gold-400">{{ $fItem->label }}</a></li>
+                    <li><a href="{{ $fItem->resolvedUrl() }}" @if($fItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif class="hover:text-gold-400 transition">{{ $fItem->label }}</a></li>
                 @empty
+                    <li><a href="{{ route('website.page', 'about-us') }}" class="hover:text-gold-400">About Us</a></li>
                     <li><a href="{{ route('website.page', 'founder-leadership') }}" class="hover:text-gold-400">Founders &amp; Leadership</a></li>
+                    <li><a href="{{ route('sectors.index') }}" class="hover:text-gold-400">Industry Sectors</a></li>
                     <li><a href="{{ route('advocate.register') }}" class="hover:text-gold-400">Register as an Advocate</a></li>
                     <li><a href="{{ route('website.page', 'success-stories') }}" class="hover:text-gold-400">Success Stories / Case Studies</a></li>
                     <li><a href="{{ route('website.page', 'faq') }}" class="hover:text-gold-400">FAQ</a></li>
@@ -312,8 +314,15 @@
             </ul>
         </div>
     </div>
-    <div class="border-t border-navy-800 py-4 text-center text-sm text-stone-400">
-        &copy; {{ date('Y') }} CYM Legal Associates — Chavda • Yagnik • Modi ({{ config('cyd.domain') }}). All rights reserved.
+    <div class="border-t border-navy-800 py-4 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-stone-400">
+            <div>&copy; {{ date('Y') }} CYM Legal Associates — Chavda • Yagnik • Modi ({{ config('cyd.domain') }}). All rights reserved.</div>
+            <div class="flex flex-wrap items-center gap-4 text-xs">
+                <a href="{{ route('website.page', 'privacy-policy') }}" class="hover:text-gold-400 transition">Privacy Policy</a>
+                <a href="{{ route('website.page', 'terms-conditions') }}" class="hover:text-gold-400 transition">Terms &amp; Conditions</a>
+                <a href="{{ route('website.page', 'disclaimer') }}" class="hover:text-gold-400 transition">Disclaimer</a>
+            </div>
+        </div>
     </div>
 </footer>
 

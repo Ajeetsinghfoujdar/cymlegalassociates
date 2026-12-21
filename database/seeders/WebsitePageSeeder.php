@@ -160,13 +160,16 @@ class WebsitePageSeeder extends Seeder
                     ['label' => 'Australia Immigration Assistance', 'url' => '/australia-immigration-assistance'],
                 ],
                 'footer_col_3' => [
+                    ['label' => 'About Us', 'url' => '/about-us'],
                     ['label' => 'Founders & Leadership', 'url' => '/founder-leadership'],
+                    ['label' => 'Industry Sectors', 'url' => '/sectors'],
                     ['label' => 'Register as an Advocate', 'url' => '/register-as-an-advocate'],
                     ['label' => 'Success Stories / Case Studies', 'url' => '/success-stories'],
                     ['label' => 'FAQ', 'url' => '/faq'],
                     ['label' => 'Privacy Policy', 'url' => '/privacy-policy'],
                     ['label' => 'Terms & Conditions', 'url' => '/terms-conditions'],
                     ['label' => 'Disclaimer', 'url' => '/disclaimer'],
+                    ['label' => 'Careers', 'url' => '/careers'],
                     ['label' => 'Contact Us', 'url' => '/contact-us'],
                 ],
             ];
