@@ -68,9 +68,17 @@
                         </span>
                     </td>
                     <td class="py-3 pr-4 text-xs text-zinc-500">{{ $blog->updated_at?->format('d M Y') }}</td>
-                    <td class="py-3 text-right whitespace-nowrap space-x-2">
-                        <a href="{{ route('admin.seo-cms.blogs.edit', $blog) }}" class="btn-navy !py-1.5 !px-3 !text-xs">Edit</a>
-                        <a href="{{ route('blog.show', $blog->slug) }}" target="_blank" class="text-xs font-semibold text-zinc-600 underline">View</a>
+                    <td class="py-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <a href="{{ route('admin.seo-cms.blogs.edit', $blog) }}" title="Edit" aria-label="Edit"
+                               class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-navy-900 text-gold-400 hover:bg-navy-800 transition">
+                                <x-action-icon type="edit" />
+                            </a>
+                            <a href="{{ route('blog.show', $blog->slug) }}" target="_blank" title="View" aria-label="View"
+                               class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition">
+                                <x-action-icon type="view" />
+                            </a>
+                        </div>
                     </td>
                 </tr>
             @endforeach
@@ -115,13 +123,24 @@
                             {{ $pg->is_published ? 'Published' : 'Hidden' }}
                         </span>
                     </td>
-                    <td class="py-3 text-right whitespace-nowrap space-x-2">
-                        <a href="{{ route('admin.seo-cms.pages.edit', $pg) }}" class="btn-gold !py-1.5 !px-3 !text-xs">Edit Content</a>
-                        @if(in_array($pg->slug, ['home', 'lawyer-network', 'register-as-an-advocate', 'seminars-events', 'online-legal-consultation', 'contact-us'], true))
-                            <a href="{{ url('/' . ($pg->slug === 'home' ? '' : $pg->slug)) }}" target="_blank" class="text-xs font-semibold text-zinc-600 underline">View</a>
-                        @elseif($pg->slug !== 'weekly-campaigns')
-                            <a href="{{ route('website.page', $pg->slug) }}" target="_blank" class="text-xs font-semibold text-zinc-600 underline">View</a>
-                        @endif
+                    <td class="py-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <a href="{{ route('admin.seo-cms.pages.edit', $pg) }}" title="Edit Content" aria-label="Edit Content"
+                               class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gold-500 text-navy-950 hover:bg-gold-400 transition">
+                                <x-action-icon type="edit" />
+                            </a>
+                            @if(in_array($pg->slug, ['home', 'lawyer-network', 'register-as-an-advocate', 'seminars-events', 'online-legal-consultation', 'contact-us'], true))
+                                <a href="{{ url('/' . ($pg->slug === 'home' ? '' : $pg->slug)) }}" target="_blank" title="View" aria-label="View"
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition">
+                                    <x-action-icon type="view" />
+                                </a>
+                            @elseif($pg->slug !== 'weekly-campaigns')
+                                <a href="{{ route('website.page', $pg->slug) }}" target="_blank" title="View" aria-label="View"
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition">
+                                    <x-action-icon type="view" />
+                                </a>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @endforeach

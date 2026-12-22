@@ -1279,7 +1279,10 @@ class CydPlatformTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/sectors')
             ->assertOk()
-            ->assertSee('Industry Sectors');
+            ->assertSee('Industry Sectors')
+            ->assertSee('aria-label="Edit"', false)
+            ->assertSee('aria-label="View"', false)
+            ->assertSee('aria-label="Delete"', false);
 
         $this->actingAs($admin)
             ->post(route('admin.sectors.store'), [

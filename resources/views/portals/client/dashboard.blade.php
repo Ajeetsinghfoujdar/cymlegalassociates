@@ -35,7 +35,10 @@
                                 Advocate: {{ $case->assignedAdvocate?->full_name ?? 'Assigned Team' }}
                             </div>
                         </div>
-                        <a href="{{ route('client.cases.show', $case) }}" class="btn-navy !text-xs">View Case History</a>
+                        <a href="{{ route('client.cases.show', $case) }}" title="View Case History" aria-label="View Case History"
+                           class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white transition shrink-0">
+                            <x-action-icon type="view" />
+                        </a>
                     </div>
                 @empty
                     <p class="text-sm text-slate-500">No cases assigned yet.</p>

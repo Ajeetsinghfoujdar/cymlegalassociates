@@ -259,10 +259,10 @@
                         <td class="py-4 pl-3 pr-5 text-right whitespace-nowrap">
                             <div class="inline-flex flex-col items-end gap-1.5">
                                 <button type="button"
+                                        title="Open" aria-label="Open"
                                         onclick='openEnquiryModal(@json($item["details"]))'
-                                        class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition shadow-xs">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                    <span>Open</span>
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition shadow-xs">
+                                    <x-action-icon type="open" />
                                 </button>
                                 @if(! $enq->client_id)
                                     <form method="POST" action="{{ route('admin.enquiries.convert', $enq) }}">
@@ -315,10 +315,10 @@
                     <div class="text-[11px] text-slate-400 mt-0.5">{{ $enq->created_at?->format('d M Y, h:i A') }}</div>
                 </div>
                 <button type="button"
+                        title="Open" aria-label="Open"
                         onclick='openEnquiryModal(@json($item["details"]))'
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-navy-900 hover:text-white transition">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                    <span>Open</span>
+                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white transition">
+                    <x-action-icon type="open" />
                 </button>
             </div>
 

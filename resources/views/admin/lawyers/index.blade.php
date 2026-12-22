@@ -42,12 +42,18 @@
                     <td>{{ $adv->city }}, {{ $adv->country ?: $adv->state }}</td>
                     <td>{{ $adv->primary_practice_area }} ({{ $adv->years_of_experience }} yrs)</td>
                     <td><span class="uppercase font-semibold">{{ $adv->status }}</span></td>
-                    <td class="whitespace-nowrap">
-                        <div class="inline-flex items-center gap-2">
-                            <a href="{{ route('admin.lawyers.show', $adv) }}" class="btn-navy !py-1 !px-2.5 !text-xs">Verify / Review</a>
+                    <td class="whitespace-nowrap text-right">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <a href="{{ route('admin.lawyers.show', $adv) }}" title="Verify / Review" aria-label="Verify / Review"
+                               class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-navy-900 text-gold-400 hover:bg-navy-800 transition">
+                                <x-action-icon type="verify" />
+                            </a>
                             <form method="POST" action="{{ route('admin.lawyers.destroy', $adv) }}" class="inline" onsubmit="return confirm('Permanently delete advocate {{ addslashes($adv->full_name) }} ({{ $adv->registration_number }})? This cannot be undone.')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 transition">Delete</button>
+                                <button type="submit" title="Delete" aria-label="Delete"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition">
+                                    <x-action-icon type="delete" />
+                                </button>
                             </form>
                         </div>
                     </td>

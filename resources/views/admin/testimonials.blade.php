@@ -76,12 +76,20 @@
                         </span>
                     </td>
                     <td class="py-3 pr-4 text-xs text-zinc-500 whitespace-nowrap">{{ $item->updated_at?->format('d M Y') }}</td>
-                    <td class="py-3 text-right whitespace-nowrap space-x-2">
-                        <a href="{{ route('admin.testimonials.edit', $item) }}" class="btn-navy !py-1.5 !px-3 !text-xs">Edit</a>
-                        <form method="POST" action="{{ route('admin.testimonials.destroy', $item) }}" onsubmit="return confirm('Delete this entry?')" class="inline">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="text-xs font-semibold text-rose-700 underline">Delete</button>
-                        </form>
+                    <td class="py-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <a href="{{ route('admin.testimonials.edit', $item) }}" title="Edit" aria-label="Edit"
+                               class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-navy-900 text-gold-400 hover:bg-navy-800 transition">
+                                <x-action-icon type="edit" />
+                            </a>
+                            <form method="POST" action="{{ route('admin.testimonials.destroy', $item) }}" onsubmit="return confirm('Delete this entry?')" class="inline">
+                                @csrf @method('DELETE')
+                                <button type="submit" title="Delete" aria-label="Delete"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition">
+                                    <x-action-icon type="delete" />
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             @empty

@@ -55,12 +55,21 @@
                             @endif
                         </td>
                         <td class="py-3 pl-3 pr-5 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-2">
-                                <a href="{{ route('admin.sectors.edit', $sector) }}" class="btn-navy !py-1 !px-2.5 !text-xs">Edit</a>
-                                <a href="{{ route('sectors.show', $sector->slug) }}" target="_blank" class="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-navy-900 hover:bg-stone-50">View</a>
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <a href="{{ route('admin.sectors.edit', $sector) }}" title="Edit" aria-label="Edit"
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-navy-900 text-gold-400 hover:bg-navy-800 transition">
+                                    <x-action-icon type="edit" />
+                                </a>
+                                <a href="{{ route('sectors.show', $sector->slug) }}" target="_blank" title="View" aria-label="View"
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition">
+                                    <x-action-icon type="view" />
+                                </a>
                                 <form method="POST" action="{{ route('admin.sectors.destroy', $sector) }}" class="inline" onsubmit="return confirm('Delete sector {{ addslashes($sector->name) }}?')">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 transition">Delete</button>
+                                    <button type="submit" title="Delete" aria-label="Delete"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition">
+                                        <x-action-icon type="delete" />
+                                    </button>
                                 </form>
                             </div>
                         </td>

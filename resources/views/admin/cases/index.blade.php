@@ -61,7 +61,12 @@
                     <td>{{ $case->assignedAdvocate?->full_name ?? 'Unassigned' }}</td>
                     <td><span class="uppercase font-semibold">{{ $case->current_status }}</span></td>
                     <td>{{ $case->next_hearing_date?->format('d M Y') ?? 'TBD' }}</td>
-                    <td><a href="{{ route('admin.cases.show', $case) }}" class="btn-navy !py-1 !px-2 !text-xs">Manage</a></td>
+                    <td class="text-right">
+                        <a href="{{ route('admin.cases.show', $case) }}" title="Manage Case" aria-label="Manage Case"
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-navy-900 text-gold-400 hover:bg-navy-800 transition">
+                            <x-action-icon type="edit" />
+                        </a>
+                    </td>
                 </tr>
             @endforeach
         </tbody>

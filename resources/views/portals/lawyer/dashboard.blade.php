@@ -38,7 +38,10 @@
                                 Next Hearing: {{ $case->next_hearing_date?->format('d M Y') ?? 'TBD' }}
                             </div>
                         </div>
-                        <a href="{{ route('lawyer.cases.show', $case) }}" class="btn-navy !text-xs">Manage &amp; Update Case</a>
+                        <a href="{{ route('lawyer.cases.show', $case) }}" title="Manage & Update Case" aria-label="Manage & Update Case"
+                           class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-navy-900 text-gold-400 hover:bg-navy-800 transition shrink-0">
+                            <x-action-icon type="edit" />
+                        </a>
                     </div>
                 @empty
                     <p class="text-sm text-slate-500">No assigned cases found.</p>

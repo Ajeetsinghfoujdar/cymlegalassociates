@@ -118,7 +118,10 @@
                                 <button type="button" onclick="moveMenuItem(this, 1)" class="rounded border border-stone-300 bg-white px-2 py-1 text-xs font-semibold hover:bg-stone-100" title="Move Down">↓</button>
                                 <form method="POST" action="{{ route('admin.menus.destroy', $item) }}" onsubmit="return confirm('Remove this menu item?')" class="inline">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">Remove</button>
+                                    <button type="submit" title="Remove" aria-label="Remove"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition">
+                                        <x-action-icon type="delete" />
+                                    </button>
                                 </form>
                             </div>
                         </div>

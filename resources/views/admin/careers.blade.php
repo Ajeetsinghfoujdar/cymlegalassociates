@@ -79,7 +79,10 @@
                         <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                             <form method="POST" action="{{ route('admin.careers.destroy', $app) }}" onsubmit="return confirm('Delete application {{ $app->application_code }}?')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 transition">Delete</button>
+                                <button type="submit" title="Delete" aria-label="Delete"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition">
+                                    <x-action-icon type="delete" />
+                                </button>
                             </form>
                         </td>
                     </tr>

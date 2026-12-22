@@ -154,29 +154,41 @@
                         <td class="py-3.5 px-3 font-semibold text-navy-900">{{ $client->cases_count }}</td>
                         <td class="py-3.5 px-3 text-xs text-slate-600">Mkt: {{ $client->marketing_consent ? 'Yes' : 'No' }} / WA: {{ $client->whatsapp_consent ? 'Yes' : 'No' }}</td>
                         <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
-                            <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                            <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                 @if($approvalState !== 'approved')
                                     <form method="POST" action="{{ route('admin.clients.approve', $client) }}" class="inline">
                                         @csrf
-                                        <button type="submit" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 transition">Approve</button>
+                                        <button type="submit" title="Approve" aria-label="Approve"
+                                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                                            <x-action-icon type="approve" />
+                                        </button>
                                     </form>
                                 @endif
                                 @if($approvalState === 'pending')
                                     <form method="POST" action="{{ route('admin.clients.reject', $client) }}" class="inline" onsubmit="return confirm('Decline this client sign-up and keep portal login disabled?')">
                                         @csrf
-                                        <button type="submit" class="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition">Decline</button>
+                                        <button type="submit" title="Decline" aria-label="Decline"
+                                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-600 hover:text-white transition">
+                                            <x-action-icon type="decline" />
+                                        </button>
                                     </form>
                                 @endif
                                 @if(auth()->user()->hasPermission('consent.manage'))
                                     <form method="POST" action="{{ route('admin.clients.anonymize', $client) }}" class="inline" onsubmit="return confirm('Anonymize client PII per GDPR/DPDP?')">
                                         @csrf
-                                        <button type="submit" class="text-rose-700 underline text-xs font-semibold">Anonymize PII</button>
+                                        <button type="submit" title="Anonymize PII" aria-label="Anonymize PII"
+                                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-600 hover:text-white transition">
+                                            <x-action-icon type="anonymize" />
+                                        </button>
                                     </form>
                                 @endif
                                 @if(auth()->user()->hasPermission('clients.manage'))
                                     <form method="POST" action="{{ route('admin.clients.destroy', $client) }}" class="inline" onsubmit="return confirm('Permanently delete client {{ addslashes($client->full_name) }} ({{ $client->client_code }}) and remove their portal login? This cannot be undone.')">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 transition">Delete</button>
+                                        <button type="submit" title="Delete" aria-label="Delete"
+                                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition">
+                                            <x-action-icon type="delete" />
+                                        </button>
                                     </form>
                                 @endif
                             </div>

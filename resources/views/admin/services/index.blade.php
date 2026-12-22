@@ -103,15 +103,26 @@
                                 <span class="inline-flex items-center rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold">Draft</span>
                             @endif
                         </td>
-                        <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap space-x-2">
-                            @if($service->category)
-                                <a href="{{ route('services.category.show', $service->category->slug) }}" target="_blank" class="text-xs font-semibold text-slate-600 underline hover:text-navy-900">View</a>
-                            @endif
-                            <a href="{{ route('admin.services.edit', $service) }}" class="btn-navy !py-1 !px-2.5 !text-xs">Edit</a>
-                            <form method="POST" action="{{ route('admin.services.destroy', $service) }}" onsubmit="return confirm('Delete this service?')" class="inline">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">Delete</button>
-                            </form>
+                        <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                @if($service->category)
+                                    <a href="{{ route('services.category.show', $service->category->slug) }}" target="_blank" title="View" aria-label="View"
+                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-stone-300 bg-white text-navy-900 hover:bg-navy-900 hover:text-white hover:border-navy-900 transition">
+                                        <x-action-icon type="view" />
+                                    </a>
+                                @endif
+                                <a href="{{ route('admin.services.edit', $service) }}" title="Edit" aria-label="Edit"
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-navy-900 text-gold-400 hover:bg-navy-800 transition">
+                                    <x-action-icon type="edit" />
+                                </a>
+                                <form method="POST" action="{{ route('admin.services.destroy', $service) }}" onsubmit="return confirm('Delete this service?')" class="inline">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" title="Delete" aria-label="Delete"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition">
+                                        <x-action-icon type="delete" />
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty
