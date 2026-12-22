@@ -120,7 +120,7 @@ class WebsitePageSeeder extends Seeder
             }
         }
 
-        if (Schema::hasTable('menu_items') && MenuItem::where('location', 'header')->count() === 0) {
+        if (Schema::hasTable('menu_items')) {
             $defaultMenus = [
                 ['label' => 'Home', 'url' => '/', 'sort_order' => 1],
                 ['label' => 'About Us', 'url' => '/about', 'sort_order' => 2],
@@ -129,18 +129,27 @@ class WebsitePageSeeder extends Seeder
                 ['label' => 'Lawyer Network', 'url' => '/lawyer-network', 'sort_order' => 5],
                 ['label' => 'Seminars', 'url' => '/seminars-events', 'sort_order' => 6],
                 ['label' => 'Blog & Updates', 'url' => '/blog-legal-updates', 'sort_order' => 7],
+                ['label' => 'Careers', 'url' => '/careers', 'sort_order' => 8],
             ];
 
             foreach ($defaultMenus as $menu) {
-                MenuItem::create(array_merge($menu, [
-                    'location' => 'header',
-                    'open_in_new_tab' => false,
-                    'is_active' => true,
-                ]));
+                $existingHeader = MenuItem::where('location', 'header')
+                    ->where('url', $menu['url'])
+                    ->first();
+
+                if (! $existingHeader) {
+                    MenuItem::create(array_merge($menu, [
+                        'location' => 'header',
+                        'open_in_new_tab' => false,
+                        'is_active' => true,
+                    ]));
+                } elseif ($menu['url'] === '/careers' && $existingHeader->sort_order < 8) {
+                    $existingHeader->update(['sort_order' => 8]);
+                }
             }
         }
 
-        if (Schema::hasTable('menu_items') && MenuItem::where('location', 'footer_col_1')->count() === 0) {
+        if (Schema::hasTable('menu_items')) {
             $footerSections = [
                 'footer_col_1' => [
                     ['label' => 'Family Law', 'url' => '/family-law'],
@@ -176,14 +185,16 @@ class WebsitePageSeeder extends Seeder
 
             foreach ($footerSections as $loc => $items) {
                 foreach ($items as $idx => $menu) {
-                    MenuItem::create([
-                        'location' => $loc,
-                        'label' => $menu['label'],
-                        'url' => $menu['url'],
-                        'sort_order' => $idx + 1,
-                        'open_in_new_tab' => false,
-                        'is_active' => true,
-                    ]);
+                    if (! MenuItem::where('location', $loc)->where('url', $menu['url'])->exists()) {
+                        MenuItem::create([
+                            'location' => $loc,
+                            'label' => $menu['label'],
+                            'url' => $menu['url'],
+                            'sort_order' => $idx + 1,
+                            'open_in_new_tab' => false,
+                            'is_active' => true,
+                        ]);
+                    }
                 }
             }
         }

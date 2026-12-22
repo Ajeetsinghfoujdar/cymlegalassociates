@@ -141,6 +141,7 @@ class PublicSiteController extends Controller
                 ->orderBy('id')
                 ->get();
             $extra['servicePages'] = WebsitePage::whereIn('page_type', ['service', 'immigration'])->where('is_published', true)->get();
+            $extra['sectors'] = Sector::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
         } elseif ($resolvedSlug === 'immigration-services') {
             $extra['servicePages'] = WebsitePage::whereIn('page_type', ['service', 'immigration'])->where('is_published', true)->get();
         }

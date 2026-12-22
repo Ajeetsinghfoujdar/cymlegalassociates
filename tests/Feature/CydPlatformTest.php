@@ -1245,12 +1245,22 @@ class CydPlatformTest extends TestCase
     {
         $admin = User::where('email', 'admin@cymlegalassociates.com')->firstOrFail();
 
-        // Public homepage mega menu renders Sectors link & seeded 20 industry sectors
+        // Sectors mega menu attaches directly under Legal Services / Legal expertise without a standalone "Sectors" header link
+        $this->assertDatabaseMissing('menu_items', [
+            'location' => 'header',
+            'label' => 'Sectors',
+        ]);
+
         $this->get('/')
             ->assertOk()
-            ->assertSee('Sectors')
+            ->assertSee('Legal Services')
             ->assertSee('Banking and Financial Services')
             ->assertSee('Urban Infrastructure, Smart Cities and Public Procurement');
+
+        $this->get('/our-expertise')
+            ->assertOk()
+            ->assertSee('Industry Sectors')
+            ->assertSee('Banking and Financial Services');
 
         // Public directory and detail page
         $this->get('/sectors')

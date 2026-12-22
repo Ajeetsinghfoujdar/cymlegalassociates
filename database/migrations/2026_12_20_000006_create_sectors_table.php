@@ -63,28 +63,6 @@ return new class extends Migration {
                 ]
             );
         }
-
-        if (Schema::hasTable('menu_items') && ! MenuItem::where('location', 'header')->where('url', '/sectors')->exists()) {
-            $afterItem = MenuItem::where('location', 'header')
-                ->where(fn ($q) => $q->where('label', 'like', '%Other Service%')->orWhere('label', 'like', '%expertise%')->orWhere('url', '/legal-services'))
-                ->orderByDesc('sort_order')
-                ->first();
-
-            $targetSort = $afterItem ? ($afterItem->sort_order + 1) : 4;
-
-            MenuItem::where('location', 'header')
-                ->where('sort_order', '>=', $targetSort)
-                ->increment('sort_order');
-
-            MenuItem::create([
-                'label' => 'Sectors',
-                'url' => '/sectors',
-                'location' => 'header',
-                'sort_order' => $targetSort,
-                'is_active' => true,
-                'open_in_new_tab' => false,
-            ]);
-        }
     }
 
     public function down(): void

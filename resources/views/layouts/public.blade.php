@@ -78,7 +78,6 @@
             (object) ['label' => 'About Us', 'url' => '/about', 'open_in_new_tab' => false],
             (object) ['label' => 'Legal Services', 'url' => '/legal-services', 'open_in_new_tab' => false],
             (object) ['label' => 'Immigration', 'url' => '/immigration-services', 'open_in_new_tab' => false],
-            (object) ['label' => 'Sectors', 'url' => '/sectors', 'open_in_new_tab' => false],
             (object) ['label' => 'Lawyer Network', 'url' => '/lawyer-network', 'open_in_new_tab' => false],
             (object) ['label' => 'Seminars', 'url' => '/seminars-events', 'open_in_new_tab' => false],
             (object) ['label' => 'Blog & Updates', 'url' => '/blog-legal-updates', 'open_in_new_tab' => false],
@@ -88,6 +87,13 @@
     $navSectors = \Illuminate\Support\Facades\Schema::hasTable('sectors')
         ? \App\Models\Sector::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
         : collect();
+    $isLegalExpertiseDropdown = function ($item): bool {
+        $lbl = strtolower(trim((string) ($item->label ?? '')));
+        $cleanUrl = trim((string) ($item->url ?? ''), '/');
+        return str_contains($lbl, 'expertise')
+            || $lbl === 'legal services'
+            || in_array($cleanUrl, ['legal-services', 'our-expertise', 'legal-expertise'], true);
+    };
 @endphp
 <header class="bg-white text-navy-950 shadow-sm sticky top-0 z-40 border-b-2 border-gold-500/40 relative">
     <div class="max-w-[1440px] mx-auto px-3 sm:px-5 xl:px-6 py-2 flex items-center justify-between gap-2.5 xl:gap-5">
@@ -100,11 +106,9 @@
                     $href = method_exists($menuItem, 'resolvedUrl')
                         ? $menuItem->resolvedUrl()
                         : (str_starts_with($menuItem->url, 'http') ? $menuItem->url : url('/' . ltrim($menuItem->url, '/')));
-                    $isSectorsMenu = strcasecmp(trim((string) $menuItem->label), 'Sectors') === 0
-                        || str_ends_with(rtrim((string) $menuItem->url, '/'), '/sectors')
-                        || trim((string) $menuItem->url, '/') === 'sectors';
+                    $hasSectorMegaMenu = $isLegalExpertiseDropdown($menuItem) && $navSectors->isNotEmpty();
                 @endphp
-                @if($isSectorsMenu && $navSectors->isNotEmpty())
+                @if($hasSectorMegaMenu)
                     <div class="group relative py-2 -my-2">
                         <a href="{{ $href }}"
                            @if($menuItem->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif
@@ -150,18 +154,16 @@
                 $href = method_exists($menuItem, 'resolvedUrl')
                     ? $menuItem->resolvedUrl()
                     : (str_starts_with($menuItem->url, 'http') ? $menuItem->url : url('/' . ltrim($menuItem->url, '/')));
-                $isSectorsMobile = strcasecmp(trim((string) $menuItem->label), 'Sectors') === 0
-                    || str_ends_with(rtrim((string) $menuItem->url, '/'), '/sectors')
-                    || trim((string) $menuItem->url, '/') === 'sectors';
+                $hasSectorMobile = $isLegalExpertiseDropdown($menuItem) && $navSectors->isNotEmpty();
             @endphp
-            @if($isSectorsMobile && $navSectors->isNotEmpty())
+            @if($hasSectorMobile)
                 <details class="border-b border-stone-100 py-1.5 group">
                     <summary class="flex items-center justify-between py-1 cursor-pointer list-none hover:text-gold-600">
                         <span>{{ $menuItem->label }}</span>
                         <svg class="w-4 h-4 text-stone-500 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                     </summary>
                     <div class="mt-2 mb-1 bg-[#2b2b2b] rounded-lg p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <a href="{{ $href }}" class="sm:col-span-2 text-xs font-semibold uppercase tracking-wide text-gold-400 pb-1.5 border-b border-white/10">All {{ $menuItem->label }} &rarr;</a>
+                        <a href="{{ $href }}" class="sm:col-span-2 text-xs font-semibold uppercase tracking-wide text-gold-400 pb-1.5 border-b border-white/10">View {{ $menuItem->label }} &rarr;</a>
                         @foreach($navSectors as $navSector)
                             <a href="{{ route('sectors.show', $navSector->slug) }}" class="text-xs uppercase tracking-wide text-stone-200 hover:text-gold-400 py-0.5">{{ $navSector->name }}</a>
                         @endforeach

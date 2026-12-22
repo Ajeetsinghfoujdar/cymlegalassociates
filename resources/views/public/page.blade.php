@@ -121,6 +121,25 @@
             </div>
         @endisset
 
+        @isset($sectors)
+            @if($sectors->isNotEmpty())
+                <div class="pt-4 space-y-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-widest text-gold-600">Industry Focus</span>
+                        <h2 class="text-xl font-serif font-bold text-navy-900 mt-0.5">Industry Sectors</h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        @foreach($sectors as $sec)
+                            <a href="{{ route('sectors.show', $sec->slug) }}" class="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-navy-900 hover:border-gold-500 hover:text-gold-600 transition flex items-center justify-between gap-2">
+                                <span>{{ $sec->name }}</span>
+                                <span class="text-gold-600 text-xs shrink-0">&rarr;</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        @endisset
+
         @isset($advocates)
             <div class="grid sm:grid-cols-2 gap-4">
                 @foreach($advocates as $member)
