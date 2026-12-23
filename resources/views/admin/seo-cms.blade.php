@@ -11,7 +11,7 @@
                 'all' => 'All Content',
                 'core' => 'Pages',
                 'service' => 'Services',
-                'immigration' => 'Immigration',
+                'immigration' => 'Other Services',
                 'posts' => 'Blog & News Posts',
             ];
         @endphp
@@ -90,7 +90,7 @@
 @if($pages->isNotEmpty())
 <div class="card-legal overflow-x-auto space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-serif font-bold text-navy-900">Website, Service &amp; Immigration Pages</h2>
+        <h2 class="text-lg font-serif font-bold text-navy-900">Website, Service &amp; Other Services Pages</h2>
         <span class="text-xs text-zinc-500">{{ $pages->count() }} page(s)</span>
     </div>
     <table class="w-full min-w-[640px] text-sm text-left">

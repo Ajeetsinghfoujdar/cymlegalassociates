@@ -1280,6 +1280,8 @@ class CydPlatformTest extends TestCase
             ->get('/admin/sectors')
             ->assertOk()
             ->assertSee('Industry Sectors')
+            ->assertSee('Other Services')
+            ->assertDontSee('Immigration Pages')
             ->assertSee('aria-label="Edit"', false)
             ->assertSee('aria-label="View"', false)
             ->assertSee('aria-label="Delete"', false);

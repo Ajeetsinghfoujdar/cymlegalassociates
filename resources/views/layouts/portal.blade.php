@@ -118,7 +118,7 @@
                     </a>
                     <a href="{{ route('admin.seo-cms.index', ['tab' => 'immigration']) }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.seo-cms.*') && request('tab') === 'immigration' ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Immigration Pages</span>
+                        <span>Other Services</span>
                     </a>
                     <a href="{{ route('admin.blogs.index') }}" class="flex items-center gap-2.5 rounded px-3 py-2 hover:bg-navy-800 {{ request()->routeIs('admin.blogs.*', 'admin.seo-cms.blogs.*') || (request()->routeIs('admin.seo-cms.*') && request('tab') === 'posts') ? 'bg-navy-800 text-gold-400' : '' }}">
                         <svg class="w-4 h-4 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
